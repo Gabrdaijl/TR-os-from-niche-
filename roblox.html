@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Roblox · TR-os</title>
+  <link rel="stylesheet" href="/roblox.css?v=1">
+  <script src="/theme.black5ce31.js?v=21"></script>
+  <script src="/roblox.js?v=1" defer></script>
+</head>
+<body>
+  <main class="roblox-shell">
+    <header class="roblox-header">
+      <img src="/ro.png" alt="" width="58" height="58">
+      <div>
+        <h1>Roblox</h1>
+        <p>Spara dina spel i TR-os. Spelet öppnas via Roblox officiella sida.</p>
+      </div>
+      <a class="control" href="https://www.roblox.com/charts" target="_top" rel="noreferrer">Upptäck spel</a>
+      <a class="control" href="/launcher.html?game=com.roblox.client">Spela via Cloud</a>
+    </header>
+
+    <section class="roblox-panel" aria-labelledby="featured-title">
+      <h2 id="featured-title">Hitta ett spel</h2>
+      <ul class="game-list">
+        <li><a href="https://www.roblox.com/games/4924922222/" target="_top" rel="noreferrer">Brookhaven RP <span aria-hidden="true">↗</span></a></li>
+        <li><a href="https://www.roblox.com/games/920587237/" target="_top" rel="noreferrer">Adopt Me! <span aria-hidden="true">↗</span></a></li>
+        <li><a href="https://www.roblox.com/games/2753915549/" target="_top" rel="noreferrer">Blox Fruits <span aria-hidden="true">↗</span></a></li>
+      </ul>
+    </section>
+
+    <section class="roblox-panel" aria-labelledby="library-title">
+      <h2 id="library-title">Mina spel</h2>
+      <form id="game-form" class="game-form">
+        <label for="game-link">Roblox-spellänk eller spel-ID</label>
+        <input id="game-link" type="text" placeholder="https://www.roblox.com/games/…" maxlength="400" autocomplete="off" required>
+        <label for="game-name">Namn (valfritt)</label>
+        <input id="game-name" type="text" maxlength="70" autocomplete="off">
+        <button class="control primary" type="submit">Spara spel</button>
+      </form>
+      <p id="game-status" role="status"></p>
+      <ul id="saved-games" class="game-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

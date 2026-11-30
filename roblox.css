@@ -1,0 +1,167 @@
+:root {
+  color-scheme: dark;
+  background: #000;
+}
+
+:root[data-tros-theme="white"] {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tros-bg, #000);
+  color: var(--tros-text, #fff);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.roblox-shell {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(16px, 5vw, 42px);
+}
+
+.roblox-header,
+.roblox-panel {
+  background: var(--tros-card, #111);
+  border: 1px solid var(--tros-border, #2b2b2b);
+  border-radius: 20px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.roblox-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.roblox-header img {
+  flex: 0 0 auto;
+  border-radius: 16px;
+}
+
+.roblox-header div {
+  flex: 1 1 240px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+  letter-spacing: -.04em;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+.roblox-header p,
+#game-status {
+  opacity: .8;
+}
+
+.game-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-list:empty {
+  margin: 0;
+}
+
+.game-list li {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--tros-border, #2b2b2b);
+  border-radius: 12px;
+}
+
+.game-list a {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.game-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: inherit;
+  background: var(--tros-bg, #000);
+  border: 1px solid var(--tros-border, #2b2b2b);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--tros-border, #2b2b2b);
+  border-radius: 11px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control.primary {
+  background: var(--tros-accent, #fff);
+  color: var(--tros-onacc, #0a0a0a);
+  margin-top: 4px;
+}
+
+.control.remove {
+  border: 0;
+}
+
+a:hover,
+button:hover {
+  box-shadow: inset 0 0 0 1px var(--tros-accent, #fff);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--tros-accent, #fff);
+  outline-offset: 3px;
+}
+
+#game-status:not(:empty) {
+  margin-top: 12px;
+}

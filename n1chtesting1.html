@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="index.cur2.css">
     <script src="theme.black5ce31.js?v=21"></script>
     <title>TR-os</title>
-    <link rel="stylesheet" href="home.css?v=1">
+    <link rel="stylesheet" href="home.css?v=2">
 
   <script src="panic.js"></script>
 </head>
@@ -49,10 +49,14 @@
         <span class="home-app-icon"><img src="tt.png" alt="" width="28" height="28"></span>
         TikTok
       </button>
-      <button class="home-app" type="button" data-web-app="https://35.ip.nowgg.fun/apps/a/19900/b.html">
+      <a class="home-app" href="roblox.html" data-home-app="roblox" data-desktop-label="Roblox">
         <span class="home-app-icon"><img src="ro.png" alt="" width="28" height="28"></span>
         Roblox
-      </button>
+      </a>
+      <a class="home-app" href="music.html" data-home-app="music" data-desktop-label="Music">
+        <span class="home-app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg></span>
+        Music
+      </a>
     </nav>
   </main>
   <footer class="home-status" aria-label="Status">
@@ -68,7 +72,7 @@
     <div id="loc-status" class="font-sans fixed top-[44px] left-2 z-50 text-xs text-blue-500" hidden>…</div>
     <script src="n1chtesting130f4.js?v=3" defer></script>
   <script src="online.js?v=20261022.8"></script>
-  <script src="ping.js"></script>
+  <script src="ping.js?v=20261130.1"></script>
 
 <script>
   (() => {
@@ -92,7 +96,7 @@
         if (window.top === window || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         try {
           const shell = window.top.document;
-          const control = shell.querySelector(`.bottom-nav [data-page="${shortcut.dataset.homeApp}"]`)
+          const control = shell.querySelector(`:is(.bottom-nav, .more-grid) [data-page="${shortcut.dataset.homeApp}"]`)
             || shell.querySelector(`.sidebar button[data-tip="${shortcut.dataset.desktopLabel}"]`);
           if (!control) return;
           event.preventDefault();

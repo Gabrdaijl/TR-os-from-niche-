@@ -35,11 +35,7 @@ function proxyEnvironment(source) {
   const env = { ...source };
   env.PROXY_PROVIDER ||= 'direct';
   if (env.PROXY_PROVIDER === 'reference') {
-    env.PROXY_PROVIDER = 'reference';
-    env.PROXY_WISP_URL ||= 'wss://t9os.space/wisp-vps/';
-    env.VPN_WISP_URL ||= 'wss://t9os.space/wisp-mullvad/';
-    env.VPN_API_URL ||= 'https://t9os.space';
-    env.CLOUD_API_URL ||= 'https://t9os.space';
+    env.PROXY_PROVIDER = env.PROXY_WISP_URL ? 'custom' : 'direct';
   }
   return env;
 }
@@ -452,7 +448,7 @@ function createApp(options = {}) {
           ai: env.AI_URL ? 'Eget server-API konfigurerat; svar inte verifierat här' : 'Lokal AI och offentligt externt AI-alternativ i chatten',
           vpn: env.VPN_API_URL && env.VPN_WISP_URL ? 'VPN-backend konfigurerad; tunnel inte verifierad här' : 'Ingen egen VPN-tunnel ansluten',
           movies: env.TMDB_KEY ? 'Filmmetadata konfigurerad; uppspelning beror på extern källa' : 'Ingen egen TMDB-nyckel konfigurerad',
-          cloud: 'Extern Cloud-spelare; ingen egen spelserver', chat: 'Egen chatt och närvaro aktiverad'
+          cloud: env.CLOUD_API_URL ? 'Molnspel med konfigurerad leverantör' : 'Molnspel saknar ansluten leverantör', chat: 'Egen chatt och närvaro aktiverad'
         }
       });
     }

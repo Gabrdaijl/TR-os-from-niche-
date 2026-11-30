@@ -24,12 +24,12 @@ Servern blockerar åtkomst till serverkod, miljöfiler och paketmappar. Med PROX
 Kopiera `.env.example` till `.env` lokalt och fyll i de tjänster du äger. Miljöfilen ska aldrig läggas på GitHub.
 
 - AI: ange `AI_URL` till en OpenAI-kompatibel chat-completions-endpoint, `AI_KEY` och eventuellt `AI_MODEL`. Alternativt används en lokal Ollama-server på `OLLAMA_URL` med modellen `OLLAMA_MODEL`; Ollama och modellen måste redan finnas och vara startade. Inga AI-svar simuleras.
-- Proxy: standardläget PROXY_PROVIDER=direct använder TR-os egen Wisp-server. Ingen extern proxytjänst behövs. Detta är en webbproxy, ingen VPN-tunnel. En riktig VPN kräver egen VPN-server och konfigurerade VPN_API_URL/VPN_WISP_URL. Det gamla reference-läget är valbart men används inte som standard.
-- Molnspel: referensläget ansluter samma `/cloud/v1/*`-API hos t9os.space; det kräver att tjänsten är tillgänglig och att en giltig åtkomstnyckel finns. Ange annars `CLOUD_API_URL` till en egen tjänst som implementerar frontendens `/cloud/v1/*`-kontrakt. `CLOUD_API_KEY` kan hållas på servern. En giltig leverantör och spelrättigheter krävs.
-- Cheats: `JOIN_URL` anger den spel-/undervisningstjänst som knappen ska öppna. Spelvalen öppnar officiella anslutningssidor. Inga cheats för Gimkit, Kahoot eller Blooket ingår.
+- Proxy: standardläget `PROXY_PROVIDER=direct` använder TR-os egen Wisp-server. En egen VPN kräver `VPN_API_URL` och `VPN_WISP_URL`. Gamla installationer med `PROXY_PROVIDER=reference` använder lokal Wisp eller den egna proxy de har konfigurerat i `PROXY_WISP_URL`.
+- Molnspel: ange `CLOUD_API_URL` till en egen leverantör som implementerar `/cloud/v1/*`. Spara leverantörens `CLOUD_API_KEY` på servern. En giltig leverantör och spelrättigheter krävs.
+- Quiz: knapparna i TR-os öppnar officiella anslutningssidor för Gimkit, Kahoot och Blooket i samma flik. Miljövariabeln `JOIN_URL` kan fortfarande styra den fristående adressen `/join`.
 - Filmmetadata: `TMDB_API_KEY` kan sättas på servern. Filmplanschernas proxy följer samma API-bas som övriga anrop.
 
-Detta är en självständig implementation för TR-os, inte referenssidans privata serverkod. Frontendens flöden bevaras, men tillgång till privata VPN-, AI- och molnspelstjänster ingår inte automatiskt.
+Roblox-vyn sparar egna spellänkar i webbläsaren och öppnar spelen via Roblox. Cloud erbjuder också mobilströmning via CloudMoon för katalogens mobilspel. Music söker öppen musik via Openverse och spelar lokala ljudfiler och direkta ljudlänkar. Biblioteket sparas lokalt i webbläsaren.
 
 ## Bibliotek
 
@@ -43,7 +43,7 @@ Spelens HTML filtreras före start och får ett annonsfilter för kända annonsd
 
 ## Cloud launcher
 
-Cloud-sidan öppnar den externa launchern direkt utan startsida, spelkatalog eller API-nyckelfält. Fullskärmsknappen använder webbläsarens Fullscreen API och huvudramen tillåter fullskärm. Den externa tjänsten bestämmer spelåtkomst och köer; inga privata nycklar kopieras.
+Cloud visar TR-os egen spelkatalog. Speltillgång och köer styrs av den anslutna spelleverantören.
 
 ## Vercel
 

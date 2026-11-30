@@ -89,7 +89,7 @@ body {
 }
 
 .home-apps {
-  width: min(550px, 100%);
+  width: min(620px, 100%);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

@@ -101,12 +101,13 @@ test('AI relays stream responses and keep provider credentials on the server', a
   assert.ok(!(await (await fetch(base + '/tr-os.config.js')).text()).includes('test-secret'));
 });
 
-test('reference proxy preset uses the same public endpoints and supports independent direct mode', () => {
+test('legacy proxy preset falls back to local Wisp without assigning external endpoints', () => {
  const { proxyEnvironment } = require('../server.cjs');
  const env = proxyEnvironment({ PROXY_PROVIDER: 'reference' });
- assert.equal(env.PROXY_WISP_URL, 'wss://t9os.space/wisp-vps/');
- assert.equal(env.VPN_WISP_URL, 'wss://t9os.space/wisp-mullvad/');
- assert.equal(env.VPN_API_URL, 'https://t9os.space');
+ assert.deepEqual(env, { PROXY_PROVIDER: 'direct' });
+ assert.deepEqual(proxyEnvironment({ PROXY_PROVIDER: 'reference', PROXY_WISP_URL: 'wss://own.test/wisp/' }), {
+  PROXY_PROVIDER: 'custom', PROXY_WISP_URL: 'wss://own.test/wisp/'
+ });
  assert.equal(proxyEnvironment({ PROXY_PROVIDER: 'direct' }).VPN_API_URL, undefined);
  assert.equal(proxyEnvironment({}).PROXY_PROVIDER, 'direct');
  assert.equal(proxyEnvironment({}).PROXY_WISP_URL, undefined);

@@ -6,8 +6,10 @@
     games: { title: 'Games', src: '/n1chetesting2.html' },
     movies: { title: 'Movies', src: '/nm.html?v=20261021.5' },
     ai: { title: 'AI', src: '/nai.html' },
+    roblox: { title: 'Roblox', src: '/roblox.html' },
+    music: { title: 'Music', src: '/music.html' },
     snapchat: { title: 'Snapchat', src: '/snapchat.html?v=20261022.9' },
-    cheats: { title: 'Cheats', src: '/join' },
+    cheats: { title: 'Quiz', src: '/cheats.html' },
     cloud: { title: 'Cloud', src: '/launcher.html' },
     settings: { title: 'Settings', src: '/settings.html' }
   };
