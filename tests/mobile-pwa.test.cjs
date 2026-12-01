@@ -23,18 +23,21 @@ test('phone-sized desktop visits route to mobile view with a desktop escape hatc
   assert.match(read('mobile.html'), /href="\/?\?desktop=1"/);
 });
 
-test('mobile shell keeps core apps and omits Snapchat from mobile navigation', () => {
+test('mobile shell routes core apps and keeps Snapchat in the secondary menu', () => {
   const page = read('mobile.html');
   const controller = read('mobile.js');
   assert.match(page, /id="mobile-frame"[^>]+src="\/n1browser27d\.html(?:\?v=[^"]+)?"/);
-  assert.match(page, /mobile\.js\?v=20261021\.5/);
-  for (const app of ['home', 'games', 'movies', 'ai']) {
+  assert.match(page, /src="\/mobile\.js(?:\?v=[^"]+)?" defer/);
+  for (const app of ['home', 'games', 'movies', 'ai', 'roblox', 'cloud']) {
     assert.match(page, new RegExp(`data-page="${app}"`));
     assert.match(controller, new RegExp(`${app}: \\{ title:`));
   }
   assert.match(controller, /src: '\/n1chetesting2\.html'/);
   assert.match(controller, /src: '\/nm\.html(?:\?v=[^']+)?'/);
   assert.match(controller, /src: '\/nai\.html'/);
+  assert.match(controller, /src: '\/roblox\.html'/);
+  assert.match(controller, /src: '\/launcher\.html'/);
+  assert.match(read('n1chtesting1.html'), /href="launcher\.html" data-home-app="cloud" data-desktop-label="Cloud"/);
   const bottomNav = page.match(/<nav class="bottom-nav"[\s\S]*?<\/nav>/)?.[0] || '';
   assert.doesNotMatch(bottomNav, /Snapchat|snapchat/i);
   assert.match(page, /data-page="snapchat"/i);

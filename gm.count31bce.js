@@ -304,7 +304,7 @@ class LumiSDK {
             .lumi-wrapper *, .lumi-wrapper *::before, .lumi-wrapper *::after { box-sizing: border-box; }
             .lumi-menu-view { display: flex; flex-direction: column; height: 100%; width: 100%; }
             .lumi-header { flex-shrink: 0; display: flex; gap: 1vw; margin-bottom: 2vh; align-items: center; }
-            .lumi-search { flex-grow: 1; padding: 1.5vh 1.5vw; border: 1px solid ${c.searchBorder}; border-radius: 8px; background: ${c.searchBackground}; color: ${c.text}; font-size: max(14px, 1vw); outline: none; transition: all 0.3s ease; }
+            .lumi-search { flex-grow: 1; min-width: 0; padding: 1.5vh 1.5vw; border: 1px solid ${c.searchBorder}; border-radius: 8px; background: ${c.searchBackground}; color: ${c.text}; font-size: max(14px, 1vw); outline: none; transition: all 0.3s ease; }
             .lumi-search:focus { border-color: ${c.searchFocus}; }
             .lumi-search::placeholder { color: #666; }
             .lumi-source-select { padding: 1.5vh 1.5vw; border: 1px solid ${c.dropdownBorder}; border-radius: 8px; background: ${c.dropdownBackground}; color: ${c.text}; font-size: max(14px, 1vw); outline: none; cursor: pointer; transition: all 0.3s ease; }
@@ -313,6 +313,11 @@ class LumiSDK {
             .lumi-btn:hover { background: ${c.randomBtnHover}; transform: translateY(-2px); }
             .lumi-btn:disabled { cursor: default; transform: none; }
             .lumi-btn:active { transform: translateY(1px); }
+            @media (max-width: 600px) {
+                .lumi-header { flex-wrap: wrap; gap: 8px; }
+                .lumi-search { flex: 1 0 100%; order: -1; font-size: 16px; }
+                .lumi-source-select { min-width: 0; flex: 1; }
+            }
             .lumi-grid { flex-grow: 1; display: grid; grid-template-columns: repeat(${this.config.columns}, 1fr); grid-template-rows: repeat(${this.config.rows}, 1fr); gap: 1.5vh 1vw; min-height: 0; }
             .lumi-game-card { background: ${c.cardBackground}; border-radius: 12px; overflow: hidden; position: relative; transition: all 0.2s ease; cursor: pointer; border: 1px solid ${c.cardBorder}; width: 100%; height: 100%; }
             .lumi-game-card:hover { transform: scale(1.02); border-color: ${c.cardHoverBorder}; box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 10; }
@@ -355,8 +360,9 @@ class LumiSDK {
                             <option value="Daknux">Daknux</option>
                             <option value="Nebula">Nebula</option>
                         </select>
-                        <input type="text" class="lumi-search" placeholder="Search games...">
-                        <button class="lumi-btn lumi-count" disabled>… games</button>
+                        <input type="search" class="lumi-search" aria-label="Search games" placeholder="Search games...">
+                        <button type="button" class="lumi-btn lumi-random" disabled>Random</button>
+                        <button type="button" class="lumi-btn lumi-count" disabled>… games</button>
                     </div>
                     <div class="lumi-grid"></div>
                     <div class="lumi-pagination"></div>
@@ -378,6 +384,7 @@ class LumiSDK {
         this.searchInput = this.container.querySelector('.lumi-search');
         this.sourceSelect = this.container.querySelector('.lumi-source-select');
         this.gameCount = this.container.querySelector('.lumi-count');
+        this.randomBtn = this.container.querySelector('.lumi-random');
 
         this.gameView = this.container.querySelector('.lumi-game-view');
         this.iframe = this.container.querySelector('.lumi-iframe');
@@ -394,6 +401,7 @@ class LumiSDK {
             this.applyFilters();
         });
 
+        this.randomBtn.addEventListener('click', () => this.playRandom());
         this.backBtn.addEventListener('click', () => this.closeGame());
 
 
@@ -778,8 +786,15 @@ class LumiSDK {
 
     updateView() {
         if (this.gameCount) this.gameCount.textContent = !this.games.length && !this.loaded ? 'Laddar spel…' : `${this.games.length} games`;
+        if (this.randomBtn) this.randomBtn.disabled = this.filteredGames.length === 0;
         this.renderGrid();
         this.renderPagination();
+    }
+
+    playRandom() {
+        const games = this.filteredGames;
+        if (!games.length) return;
+        return this.playGame(games[Math.floor(Math.random() * games.length)]);
     }
 
     async playGame(game) {
