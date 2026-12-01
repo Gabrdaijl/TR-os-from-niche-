@@ -19,6 +19,10 @@ GitHub lagrar koden; GitHub Pages kan inte köra Node-backenden. Kör `npm start
 
 Servern blockerar åtkomst till serverkod, miljöfiler och paketmappar. Med PROXY_PROVIDER=direct tillåter den lokala direktproxyn webbportarna 80 och 443; privata och lokala IP-adresser blockeras.
 
+För Northflank, bygg `Dockerfile` från `main` och exponera port `8173` med publik HTTP-ingress. Lägg befintlig Redis-anslutning och `ADMIN_PASSWORD` i körmiljön och sätt `NODE_ENV=production`. Använd `TR_OS_INGRESS=northflank` för en isolerad tjänst med Cloudflare-poster i läget DNS only. Då använder hastighetsgränserna klientadressen som Northflanks publika ingress skriver över.
+
+Kontrollera `/api/health`, `/api/ready` och WebSocket på tjänstens testadress före flytt av domänen. Verifiera domänen hos Northflank och använd deras angivna DNS-poster för `tr-os.me` och `www.tr-os.me`.
+
 ## AI, VPN och molnspel
 
 Kopiera `.env.example` till `.env` lokalt och fyll i de tjänster du äger. Miljöfilen ska aldrig läggas på GitHub.

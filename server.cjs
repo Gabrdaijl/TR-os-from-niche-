@@ -89,11 +89,12 @@ function createApp(options = {}) {
     catch { throw Object.assign(new Error('Invalid JSON'), { status: 400 }); }
   }
   function allowed(req, bucket = 'general', maximum = 300) {
-    // Render's public ingress overwrites CF-Connecting-IP. X-Forwarded-For
-    // can contain caller-supplied entries, so never use it for rate limits.
-    const forwarded = req.headers['cf-connecting-ip'];
-    let clientIp = env.RENDER === 'true' && typeof forwarded === 'string' && isIP(forwarded)
-      ? forwarded : req.socket.remoteAddress;
+    // These public ingress controllers replace the selected header. Never use
+    // X-Forwarded-For, which can retain caller-supplied entries.
+    const forwarded = env.TR_OS_INGRESS === 'northflank'
+      ? req.headers['x-envoy-external-address']
+      : env.RENDER === 'true' ? req.headers['cf-connecting-ip'] : undefined;
+    let clientIp = typeof forwarded === 'string' && isIP(forwarded) ? forwarded : req.socket.remoteAddress;
     // A self-hosted reverse proxy must overwrite this header. Trust it only
     // from the one configured TCP peer, never from an arbitrary internet client.
     const proxyIp = env.TR_OS_TRUSTED_PROXY_IP;

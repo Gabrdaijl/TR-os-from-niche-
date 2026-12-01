@@ -39,10 +39,19 @@ test('direct hosting never trusts caller-supplied proxy headers', async t => {
   for (const env of [{}, { RENDER: 'false' }]) {
     const request = await fixture(t, env);
     for (let i = 0; i < 5; i++) {
-      assert.equal(await request({ 'cf-connecting-ip': '203.0.113.' + i, 'x-forwarded-for': '198.51.100.' + i }), 401);
+      assert.equal(await request({ 'cf-connecting-ip': '203.0.113.' + i, 'x-forwarded-for': '198.51.100.' + i, 'x-envoy-external-address': '192.0.2.' + i }), 401);
     }
     assert.equal(await request({ 'cf-connecting-ip': '2001:db8::2', 'x-forwarded-for': '198.51.100.20' }), 429);
   }
+});
+
+test('Northflank public ingress separates valid client IPs and ignores forged forwarding chains', async t => {
+  const request = await fixture(t, { TR_OS_INGRESS: 'northflank' });
+  for (let i = 0; i < 5; i++) assert.equal(await request({ 'x-envoy-external-address': '203.0.113.1' }), 401);
+  assert.equal(await request({ 'x-envoy-external-address': '203.0.113.1', 'x-forwarded-for': '198.51.100.22' }), 429);
+  assert.equal(await request({ 'x-envoy-external-address': '203.0.113.2' }), 401);
+  assert.equal(await request({ 'x-envoy-external-address': '2001:db8::1' }), 401);
+  assert.equal(await request({ 'x-envoy-external-address': 'not-an-ip' }), 401);
 });
 
 test('a configured reverse proxy preserves separate limits for each actual client', async t => {
