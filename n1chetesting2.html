@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html>
-
-
-<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
+<html lang="en">
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Games · TR-os</title>
   <script src="tr-os.config.js"></script>
   <script src="tr-os.runtime.js?v=20261022.8"></script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>TR-os</title>
   <script src="theme.black5ce31.js?v=21"></script>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net/" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Agbalumo&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="n1chetesting2.v4.css?v=1">
+  <script src="/panic.js"></script>
   <script>
     window.TR_OS_LUMIN_READY = new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -22,65 +23,29 @@
     });
     window.TR_OS_LUMIN_READY.catch(() => {});
   </script>
-  <link rel="stylesheet" href="g.css">
-  <link rel="stylesheet" href="page-fx5e1f.css?v=2">
-  <script src="page-fx7b30.js?v=4" defer></script>
-  <script src="panic.js"></script>
+  <script src="ckv-games.js?v=1"></script>
+  <script src="gm.count31bce.js?v=11"></script>
+  <script src="games-dotgrid.js?v=1" defer></script>
+  <script src="n1chetesting2.v5.js?v=1" defer></script>
 </head>
 <body>
-  <div id="tros"></div>
-
-  <script src="gm.count31bce.js?v=10"></script>
-  <script>
-    const compactLayout = window.matchMedia
-      ? window.matchMedia('(max-width: 600px)').matches
-      : window.innerWidth <= 600;
-
-    TR_OS_GAMES.init({
-      container: "#tros",
-      columns: compactLayout ? 3 : 8,
-      rows: compactLayout ? 5 : 4,
-      gamesPerPage: compactLayout ? 15 : 32,
-      colors: {
-        menuBackground: "transparent",
-        gameBackground: "transparent",
-        text: "#ffffff",
-        searchBackground: "#4A9BE1",
-        searchBorder: "#222222",
-        searchFocus: "#555555",
-        dropdownBackground: "#4A9BE1",
-        dropdownBorder: "#222222",
-        cardBackground: "#050505",
-        cardBorder: "#4A9BE1",
-        cardHoverBorder: "#4A9BE1",
-        badgeBackground: "rgba(0,0,0,0.9)",
-        badgeText: "#ffffff",
-        randomBtnBg: "#ffffff",
-        randomBtnText: "#000000",
-        randomBtnHover: "#e0e0e0",
-        pageBtnBg: "#4A9BE1",
-        pageBtnText: "#ffffff",
-        pageBtnBorder: "#222222",
-        pageBtnActiveBg: "#84BFFF",
-        pageBtnActiveText: "#000000",
-        actionBtnBorder: "#333333",
-        backBtnBg: "#84BFFF",
-        backBtnHover: "#4A9BE1",
-        backBtnText: "#ffffff",
-        downloadBtnBg: "#84BFFF",
-        downloadBtnHover: "#4A9BE1",
-        downloadBtnText: "#ffffff",
-        blankBtnBg: "#84BFFF",
-        blankBtnHover: "#4A9BE1",
-        blankBtnText: "#ffffff",
-        fullscreenBtnBg: "#84BFFF",
-        fullscreenBtnHover: "#4A9BE1",
-        fullscreenBtnText: "#ffffff"
-      }
-    });
-  </script>
+  <div id="confetti"></div>
+  <div id="gshell">
+    <header class="ghead">
+      <h1 class="gtitle">games</h1>
+      <div class="gright">
+        <label class="gsearch">
+          <span class="gmag"></span>
+          <input id="q" type="search" aria-label="Search games" placeholder="search games" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="rand" class="grand" type="button" disabled><span class="gstar">&#10022;</span>random</button>
+      </div>
+    </header>
+    <div class="gpills" id="pills"></div>
+    <main class="ggrid" id="grid"></main>
+    <div class="gstatus" id="status" role="status">loading games&hellip;</div>
+    <div id="more"></div>
+  </div>
   <script src="online.js?v=20261022.8"></script>
 </body>
-
-
 </html>

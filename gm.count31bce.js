@@ -16,6 +16,40 @@ const FALLBACK_IMAGE = "../s3.envato.com/files/fed15e2f-5abf-4758-a1a2-3e3d68013
 const NEBULA_BASE = "https://cdn.jsdelivr.net/gh/GoatTech-42/NEBULA-CDN@main";
 const NEBULA_API = `${NEBULA_BASE}/games.json`;
 
+const TRUFFLED_BASE = "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main";
+const TRUFFLED_API = `${TRUFFLED_BASE}/truffled.json`;
+const TRUFFLED_COVERS = `${TRUFFLED_BASE}/covers`;
+const TRUFFLED_COVER_NAMES = new Set([
+    "1", "1.5.2", "10", "12", "1v1", "2048", "3", "30", "3f", "WIJ", "YOMI", "academytale", "achieve", "adgac", "adofai", "adventure",
+    "aman", "amaze", "among", "angry", "angrybirdsonline", "anton", "archer", "arthursnight", "avh", "bad", "badice1", "badice2", "badice3", "badp", "badt", "bake",
+    "bal", "baldi", "baldiplus", "baldire", "balls", "banjokazooie", "bart", "bartbash", "basebros", "basket", "basketbro", "basketstars", "bbe", "bday", "beatblock", "bendy",
+    "ber", "bfdia5b", "bfs", "bit", "blackhole", "blackjack", "blo2", "blo3", "blo5", "blo6", "blood", "bloons", "bloxorz", "blue", "boilambeternal", "bomberman",
+    "bomberman2", "bopcity", "boxing", "breath", "btd4", "buck", "burger", "burrito", "capuchin", "caseoh", "celeste", "cheese", "christmas", "class", "clover", "cluster",
+    "coffee", "cookie", "cookingmama", "cookingmama2", "cookingmama3", "crash1", "crash2", "crash3", "crazyca", "crossy", "cruelty", "crystal", "cs08", "csgo", "cup", "cus",
+    "custom", "cut1", "cut2", "daddy", "dadish", "dadish2", "dadish3", "dadish3d", "daily", "dan", "deadp", "deadseat", "deadta", "death", "deltarune", "deltatr",
+    "diablo", "diceamillion", "dino", "doge", "dogeminer2", "domekeeper", "dont", "donut", "doodle", "doom", "doom2", "doom3", "doom64", "dread", "driftboss", "drive",
+    "drmario", "duck1", "duck2", "duck3", "duck4", "duck5", "ducklife6", "ducklife7", "ducklifeadc", "dumb", "eggycar", "em", "epic", "escape2", "fallout", "fallout2",
+    "fancy2", "fear", "ffvii", "fire1", "fire2", "fire3", "fire4", "fish", "flapp", "flip", "flying", "fnac", "fnac2", "fnae", "fnaf2", "fnaf4",
+    "fnafworld", "fnaw", "fne", "fnf", "footbros", "fpa1", "fpa3", "fred", "freeze", "fused240", "gabriel", "gachalife", "gachaverse", "gate2", "gd", "getaway",
+    "gettin", "glad", "gold", "google", "gotobed", "gran2", "gran3", "granny", "gravity", "grey", "gta", "gta2", "gta3", "gtag", "gtaiv", "gtasan",
+    "gun", "gun2", "gun3", "guns", "halflife", "happy", "hit", "hlof", "hollow", "hollowween", "hot", "house", "human", "hunt", "icebaby2", "idle",
+    "iroonlung", "jammer", "jeb", "jeffys", "jelly", "jet", "jumbo", "karlson", "karlson2d", "kart", "kil", "kind1", "kind2", "kind3", "kirbysoftandwet", "lacey",
+    "lbp", "learn1", "learn2", "learn3", "learni", "legostarwars", "level", "lil", "line", "little2", "madness", "mania", "marioparty1", "marioparty2", "marioparty3", "mcpe",
+    "meat", "megaman", "melon", "milk", "minese", "mineseplu", "minus3", "mk64", "mk7", "mkds", "monk", "monkb", "monkey", "moto", "mytear", "nazi",
+    "ngon", "ninja", "nodebuster", "nsmb", "nso", "nubby", "omnomrun", "omori", "oneshot", "orange", "oshi", "osu", "overburden", "ovo", "ovo2", "ovodi",
+    "pacman", "pacmanworld", "pacmanworld2", "paintgal", "paperio2", "papermario", "papers", "parappa2", "path", "paws", "peaksofyore", "peggle", "peoplepg", "pixelgun", "pizza", "pizzatower",
+    "pokemonacademy", "pokemonfirered", "poly", "portal", "postal", "pre", "pts", "pvz", "pvz2", "quake", "quakeii", "quakeiii", "quiz", "raft", "raft1", "raft2",
+    "raldi", "rapper", "rayman", "repo", "rerun", "res1", "res2", "retro", "retroc", "reup", "riddle1", "riddle2", "riddle3", "riddle4", "riddle5", "riddletr",
+    "riddletr2", "road", "roadcity", "robo", "roof1", "roof2", "rot", "run1", "run2", "run3", "runaway", "saihatestation", "sand", "sanicball", "shift", "silk",
+    "sister", "ski", "slender", "slendy", "sli", "slienthill", "slime", "slope", "slow", "sm64", "smashkarts", "smb", "smgds", "snow", "snowio", "soccer",
+    "soccerra", "solar", "soli", "sonic1", "sonic2", "sonic3", "sonic3dblast", "sonic4", "soniccd", "sonicexe", "sonicjam", "sonicr", "space", "speed", "spelunkyclassic", "splash",
+    "ssf2", "ssm", "starbound", "stardew", "stick", "stickman", "stickwar", "sub", "super-falling-fred", "superhot", "supermonkey", "superoliverworld", "supersmash", "survivorio", "swn", "taiko",
+    "tanukisunset", "tat", "tboi", "tboir", "tboiw", "ten", "ter", "tet", "tetriss", "thatsnot", "tim1", "tim2", "tim3", "time", "ting", "tiny",
+    "tloz", "to", "tomb", "tomo", "touhou", "tube", "tung", "udy", "uertale", "ultra", "ultrapool", "unnamed", "untitled", "vampire", "vex", "vex2",
+    "vex3", "vex4", "vex5", "vex6", "vex7", "vex8", "vice", "wariowarediy", "wbwwb", "web", "witches", "world", "worldcup", "wrdd", "yandere", "yoked",
+    "yumi"
+]);
+
 const CKV_URL = "https://raw.githack.com/carbonicality/ChickenKingsVault/main";
 const CKV_ICONS_URL = "https://cdn.jsdelivr.net/gh/carbonicality/ChickenKingsVault@main";
 
@@ -185,6 +219,7 @@ class LumiSDK {
                 game._resolvedUrl = playUrl;
                 url = playUrl;
             }
+            if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return null;
             if (LumiSDK.htmlCache.has(url)) return game._html = LumiSDK.htmlCache.get(url);
             const response = await fetch(url);
             if (!response.ok) throw new Error('Game download failed');
@@ -233,7 +268,7 @@ class LumiSDK {
                 targetIframe = document.createElement('iframe');
                 targetIframe.className = 'lumin-player-iframe';
                 targetIframe.style.cssText = 'width:100%;height:100%;border:none;background:#000;';
-                targetIframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-modals');
+                targetIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-modals');
                 targetIframe.setAttribute('allowfullscreen', 'true');
                 
                 const closeBtn = document.createElement('button');
@@ -284,7 +319,12 @@ class LumiSDK {
         const html = await this.warmGame(game);
         if (playRequest !== this._playRequest) return null;
         const url = game._resolvedUrl || (game.source !== 'Lumin' ? game.url : null);
-        this.currentGameUrl = url || '';
+        if (!url || !/^https:\/\//i.test(url)) {
+            if (this.gameView) this.closeGame();
+            else if (playerWrapper) playerWrapper.style.display = 'none';
+            return null;
+        }
+        this.currentGameUrl = url;
         if (html) { this.currentGameHtml = html; targetIframe.srcdoc = html; }
         else if (url) { targetIframe.removeAttribute('srcdoc'); targetIframe.src = url; }
         return url;
@@ -372,7 +412,7 @@ class LumiSDK {
                         <button class="lumi-action-btn lumi-back-btn">Back</button>
                         <button class="lumi-action-btn lumi-fullscreen-btn">Fullscreen</button>
                     </div>
-                    <iframe class="lumi-iframe" src="" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms" allowfullscreen></iframe>
+                    <iframe class="lumi-iframe" src="" sandbox="allow-scripts allow-pointer-lock allow-forms" allowfullscreen></iframe>
                 </div>
             </div>
         `;
@@ -497,8 +537,34 @@ class LumiSDK {
         } catch (e) {}
     }
 
+    _truffledCover(title, url) {
+        const slug = (v) => String(v || '').toLowerCase().replace(/\.html?$/i, '').replace(/[^a-z0-9]/g, '');
+        let path = String(url || '');
+        try { if (/^https?:/i.test(path)) path = new URL(path).pathname; } catch (e) {}
+        const parts = path.split('/').filter(Boolean);
+        const entry = parts.length ? parts[parts.length - 1] : '';
+        const folder = parts.length > 1 ? parts[parts.length - 2] : '';
+        const cands = [];
+        const push = (v) => { const s = slug(v); if (s && cands.indexOf(s) === -1) cands.push(s); };
+        push(title);
+        push(folder);
+        push(entry);
+        cands.slice().forEach((s) => { if (s.endsWith('webport')) push(s.slice(0, -7)); });
+        for (const c of cands) {
+            if (TRUFFLED_COVER_NAMES.has(c)) return `${TRUFFLED_COVERS}/${c}.webp`;
+        }
+        for (const c of cands) {
+            let best = '';
+            for (const cover of TRUFFLED_COVER_NAMES) {
+                if (cover.length >= 4 && c.startsWith(cover) && cover.length > best.length) best = cover;
+            }
+            if (best) return `${TRUFFLED_COVERS}/${best}.webp`;
+        }
+        return FALLBACK_IMAGE;
+    }
+
     async loadGames() {
-        const sources = Array.from({ length: 6 }, () => []);
+        const sources = Array.from({ length: 7 }, () => []);
         const fetchJSON = async (url) => {
             try {
                 return await (await fetch(url)).json();
@@ -511,10 +577,19 @@ class LumiSDK {
                 .filter(game => game.url && game.title)
                 .sort((a, b) => (b.source === "Lumin") - (a.source === "Lumin"));
             this.applyFilters(false);
+            this.config.onCatalog?.();
         };
         await Promise.allSettled([
         (async () => {
         const loadedGames = sources[0];
+        const restored = window.TR_OS_CKV_GAMES;
+        if (restored?.length) {
+            for (const { title, url, cover } of restored) {
+                loadedGames.push({ title, url, cover: cover || FALLBACK_IMAGE, source: 'CKV' });
+            }
+            publish();
+            return;
+        }
         try {
             const iconMap = {};
             const files = fetchJSON('https://api.github.com/repos/carbonicality/ChickenKingsVault/contents/gamefiles/');
@@ -632,6 +707,21 @@ class LumiSDK {
         publish();
         })(),
         (async () => {
+        const loadedGames = sources[6];
+        const catalog = await fetchJSON(TRUFFLED_API);
+        const entries = Array.isArray(catalog) ? catalog : catalog?.games || [];
+        for (const entry of entries) {
+            const title = entry?.name || entry?.title;
+            if (typeof title !== 'string' || typeof entry.url !== 'string') continue;
+            const relative = entry.url.match(/^\/?(truffled\/[^?#]+\.html?)$/i)?.[1];
+            if (!relative) continue;
+            const url = new URL(relative, TRUFFLED_BASE + '/');
+            if (!url.href.startsWith(TRUFFLED_BASE + '/truffled/')) continue;
+            loadedGames.push({ title, url: url.href, cover: this._truffledCover(title, relative), source: 'Truffled' });
+        }
+        publish();
+        })(),
+        (async () => {
         const loadedGames = sources[5];
         try {
             await this.ensureLuminReady();
@@ -713,7 +803,7 @@ class LumiSDK {
             (async () => {
                 try {
                     const cover = await this._luminProvider.getImageUrl(game.image_token);
-                    if (cover) game.cover = cover;
+                    if (typeof cover === 'string' && /^https:\/\//i.test(cover)) game.cover = cover;
                 } catch {} finally {
                     this._activeCovers--; game._coverCards = null; resolve();
                     if (game.cover === FALLBACK_IMAGE) game._coverPromise = null;

@@ -66,8 +66,8 @@ test('mobile shell keeps install guidance and adapts the content apps for phone 
   assert.match(controller, /beforeinstallprompt/);
   assert.match(controller, /Lägg till på hemskärmen/);
   assert.match(controller, /display-mode: standalone/);
-  assert.match(read('n1chetesting2.html'), /columns: compactLayout \? 3 : 8/);
-  assert.match(read('n1chetesting2.html'), /gamesPerPage: compactLayout \? 15 : 32/);
+  assert.match(read('n1chetesting2.html'), /id="grid"/);
+  assert.match(read('n1chetesting2.v4.css'), /@media \(max-width: 720px\)[\s\S]*minmax\(148px, 1fr\)/);
   assert.match(read('nm.html'), /@media \(max-width: 700px\)/);
   assert.match(read('nai.html'), /ai-mobile-open/);
 });
