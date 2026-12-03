@@ -28,16 +28,18 @@ test('mobile shell routes core apps and keeps Snapchat in the secondary menu', (
   const controller = read('mobile.js');
   assert.match(page, /id="mobile-frame"[^>]+src="\/n1browser27d\.html(?:\?v=[^"]+)?"/);
   assert.match(page, /src="\/mobile\.js(?:\?v=[^"]+)?" defer/);
-  for (const app of ['home', 'games', 'movies', 'ai', 'roblox', 'cloud']) {
+  for (const app of ['home', 'games', 'movies', 'ai', 'cloud']) {
     assert.match(page, new RegExp(`data-page="${app}"`));
     assert.match(controller, new RegExp(`${app}: \\{ title:`));
   }
   assert.match(controller, /src: '\/n1chetesting2\.html'/);
   assert.match(controller, /src: '\/nm\.html(?:\?v=[^']+)?'/);
   assert.match(controller, /src: '\/nai\.html'/);
-  assert.match(controller, /src: '\/roblox\.html'/);
   assert.match(controller, /src: '\/launcher\.html'/);
   assert.match(read('n1chtesting1.html'), /href="launcher\.html" data-home-app="cloud" data-desktop-label="Cloud"/);
+  assert.doesNotMatch(page, /data-page="(?:roblox|music)"/);
+  assert.doesNotMatch(controller, /\/(?:roblox|music)\.html/);
+  for (const screen of ['index.html', 'n1chtesting1.html']) assert.doesNotMatch(read(screen), /(?:roblox|music)\.html/);
   const bottomNav = page.match(/<nav class="bottom-nav"[\s\S]*?<\/nav>/)?.[0] || '';
   assert.doesNotMatch(bottomNav, /Snapchat|snapchat/i);
   assert.match(page, /data-page="snapchat"/i);

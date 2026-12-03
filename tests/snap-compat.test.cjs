@@ -7,12 +7,14 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../snap-compat.js'), 'utf8');
 const expectedHash = 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c';
 const target = new URL('https://cf-st.sc-cdn.net/dw/14a374cb957e6774b9f0.js');
+const reportedTarget = new URL('https://cf-st.sc-cdn.net/dw/d24e064720eebcef016c.js');
+const reportedHash = '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0';
 // Exact optional-effect expression in the pinned public Snapchat asset.
 const effect = 'function effect(n){return navigator.serviceWorker.addEventListener("message",n),()=>navigator.serviceWorker.removeEventListener("message",n)}';
-function setup({ wrongHash = false, clock, code = source, encoder = TextEncoder, digest } = {}) {
+function setup({ wrongHash = false, clock, code = source, encoder = TextEncoder, digest, validHash = expectedHash } = {}) {
   const window = {};
   vm.runInNewContext(code, { window, URL, Uint8Array, TextDecoder, TextEncoder: encoder, setTimeout: clock?.setTimeout || setTimeout, clearTimeout: clock?.clearTimeout || clearTimeout, Promise,
-    crypto: { subtle: { digest: digest || (async () => Uint8Array.from(Buffer.from(wrongHash ? '0'.repeat(64) : expectedHash, 'hex')).buffer) } } });
+    crypto: { subtle: { digest: digest || (async () => Uint8Array.from(Buffer.from(wrongHash ? '0'.repeat(64) : validHash, 'hex')).buffer) } } });
   return window.TR_OS_SNAP_COMPAT;
 }
 function clock() {
@@ -47,6 +49,16 @@ test('actual optional notification effect fails without SW; guarded version moun
   const cleanup = guarded(() => {});
   assert.equal(cleanup(), undefined);
   assert.deepEqual(JSON.parse(JSON.stringify(fixed.headers)), [['Content-Type', 'text/javascript'], ['Set-Cookie', 'SYNTHETIC_PRESERVED']]);
+});
+test('current reported bundle receives the notification guard only with its own hash', async () => {
+  const outcomes = [];
+  const fixed = await setup({ validHash: reportedHash }).response(response(), reportedTarget, value => outcomes.push(value));
+  const guarded = vm.runInNewContext('(' + await new Response(fixed.body).text() + ')', { navigator: { serviceWorker: null } });
+  assert.equal(guarded(() => {})(), undefined);
+  assert.deepEqual(outcomes, ['applied']);
+  const original = await setup().response(response(), reportedTarget, value => outcomes.push(value));
+  assert.equal(await new Response(original.body).text(), effect);
+  assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
 });
 test('available notification API receives the same add/remove callback', async () => {
   const result = await setup().response(response(), target);

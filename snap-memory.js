@@ -1,6 +1,6 @@
 // Low-allocation base64 encoding for the shared Scramjet WASM payload.
 (() => {
-  const release = '20261022.9';
+  const release = '20261203.1';
   function toBase64(bytes) {
     if (!(bytes instanceof Uint8Array)) throw new TypeError('Expected WASM bytes');
     let binary = '';

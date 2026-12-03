@@ -29,7 +29,7 @@ Kopiera `.env.example` till `.env` lokalt och fyll i de tjänster du äger. Milj
 - Quiz: knapparna i TR-os öppnar officiella anslutningssidor för Gimkit, Kahoot och Blooket i samma flik. Miljövariabeln `JOIN_URL` kan fortfarande styra den fristående adressen `/join`.
 - Filmmetadata: `TMDB_API_KEY` kan sättas på servern. Filmplanschernas proxy följer samma API-bas som övriga anrop.
 
-Roblox-vyn sparar egna spellänkar i webbläsaren och öppnar spelen via Roblox. Cloud erbjuder också mobilströmning via CloudMoon för katalogens mobilspel. Music söker öppen musik via Openverse och spelar lokala ljudfiler och direkta ljudlänkar. Biblioteket sparas lokalt i webbläsaren.
+Cloud erbjuder också mobilströmning via CloudMoon för katalogens mobilspel.
 
 ## Bibliotek
 

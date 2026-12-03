@@ -1,10 +1,12 @@
-// Snapchat a4b70008 optional notification listener. The proxy does not expose
+// Optional notification listener in the verified Snapchat bundles. The proxy does not expose
 // TR-os service-worker control to upstream pages. Missing optional support must
 // not crash the whole chat. No authentication or verification code is changed.
 (() => {
-  const release = '20261022.9';
-  const sourcePath = '/dw/14a374cb957e6774b9f0.js';
-  const sourceHash = 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c';
+  const release = '20261203.1';
+  const sourceHashes = new Map([
+    ['/dw/14a374cb957e6774b9f0.js', 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c'],
+    ['/dw/d24e064720eebcef016c.js', '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0']
+  ]);
   const add = 'navigator.serviceWorker.addEventListener("message",n)';
   const remove = 'navigator.serviceWorker.removeEventListener("message",n)';
   function patch(source) {
@@ -14,7 +16,9 @@
       .replace(remove, 'navigator.serviceWorker?.removeEventListener("message",n)');
   }
   async function response(original, url, report) {
-    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hostname !== 'cf-st.sc-cdn.net' || url.pathname !== sourcePath) return original;
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hostname !== 'cf-st.sc-cdn.net') return original;
+    const sourceHash = sourceHashes.get(url.pathname);
+    if (!sourceHash) return original;
     const finish = (outcome, value) => { try { report?.(outcome); } catch {} return value; };
     if (original.status !== 200) return finish('skipped-status', original);
     if (!original.body?.tee) return finish('skipped-body', original);
