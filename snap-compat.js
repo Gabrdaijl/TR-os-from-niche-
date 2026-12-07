@@ -2,7 +2,7 @@
 // TR-os service-worker control to upstream pages. Missing optional support must
 // not crash the whole chat. No authentication or verification code is changed.
 (() => {
-  const release = '20261203.1';
+  const release = '20261207.1';
   const sourceHashes = new Map([
     ['/dw/14a374cb957e6774b9f0.js', 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c'],
     ['/dw/d24e064720eebcef016c.js', '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0']

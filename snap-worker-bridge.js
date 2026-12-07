@@ -41,6 +41,27 @@
     return true;
   }
 
+  // Snapchat's push subscription needs an active service worker that the
+  // virtual proxy frame cannot provide. Disable only this optional feature
+  // inside the Snapchat frame, before Snapchat's application code runs.
+  function disableSnapPushNotifications(scope) {
+    const notification = scope?.Notification;
+    if (!notification) return;
+    try {
+      Object.defineProperty(notification, 'permission', { configurable: true, value: 'denied' });
+    } catch {}
+    try {
+      Object.defineProperty(notification, 'requestPermission', {
+        configurable: true,
+        writable: true,
+        value(callback) {
+          if (typeof callback === 'function') Promise.resolve().then(() => callback('denied'));
+          return Promise.resolve('denied');
+        }
+      });
+    } catch {}
+  }
+
   // Snapchat's own capture scripts may encode a JPEG before the document's
   // load event. Install this before page scripts so a failed or oversized
   // high-quality export can retry at lower quality before upload.
@@ -428,6 +449,7 @@
           const scripts = originalScripts.call(this, meta, handler, html, script);
           if (!Array.isArray(scripts)) throw new Error('Unsupported Snapchat controller script list');
           const nativeFetchCapture = script(dataScript("try { globalThis.parent.TR_OS_SNAP_WORKER?.registerNativeFetch(globalThis, globalThis.fetch.bind(globalThis)); } catch (_) {}"));
+          const notifications = script(dataScript('(' + disableSnapPushNotifications.toString() + ')(globalThis);'));
           const relay = script(dataScript('(' + windowRelay.toString() + ')(' + JSON.stringify(key) + ');'));
           const jpegFallback = script(dataScript('(' + installSnapImageEncodingFallback.toString() + ')(globalThis);'));
           // Preserve browser fetch before Scramjet hooks window.fetch, so blob
@@ -435,7 +457,7 @@
           scripts.unshift(nativeFetchCapture);
           // Run our capture recovery and worker relay before the final upstream
           // loader and before Snapchat's own application scripts execute.
-          scripts.splice(Math.max(0, scripts.length - 1), 0, jpegFallback, relay);
+          scripts.splice(Math.max(0, scripts.length - 1), 0, notifications, jpegFallback, relay);
           return scripts;
         };
         context.interface.getWorkerInjectScripts = function (_meta, _type, script) {
