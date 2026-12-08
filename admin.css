@@ -113,3 +113,20 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
   .priority-item>svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.side-link,.hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,button,.notice-action{transition:none}}
+
+/* Keep the admin workflow in a predictable priority order. */
+#dashboard{display:flex;flex-direction:column;min-width:0}
+#dashboard>*{width:100%;min-width:0}
+#dashboard>#priority-panel{order:0}
+#dashboard>#overview{order:1}
+#dashboard>.hero-grid{order:2}
+#dashboard>#traffic{order:3}
+#dashboard>#reports{order:4}
+#dashboard>#bans{order:5}
+#dashboard>#support{order:6}
+#dashboard>#members{order:7}
+#dashboard>#cloud-settings{order:8}
+#dashboard>#system{order:9}
+#dashboard>footer{order:10}
+#traffic{scroll-margin-top:115px}
+@media(max-width:760px){#traffic{scroll-margin-top:calc(118px + env(safe-area-inset-top,0px))}}

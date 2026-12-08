@@ -7,7 +7,7 @@
     movies: { title: 'Movies', src: '/nm.html?v=20261021.5' },
     ai: { title: 'AI', src: '/nai.html' },
     snapchat: { title: 'Snapchat', src: '/snapchat.html?v=20261208.2' },
-    cheats: { title: 'Quiz', src: '/cheats.html' },
+    cheats: { title: 'Quiz', src: '/cheats.html?v=20261208.1' },
     cloud: { title: 'Cloud', src: '/launcher.html' },
     settings: { title: 'Settings', src: '/settings.html' }
   };

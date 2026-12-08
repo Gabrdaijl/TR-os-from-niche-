@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>TR-os &middot; Admin</title>
-  <link rel="stylesheet" href="admin.css?v=20261208.2">
+  <link rel="stylesheet" href="admin.css?v=20261208.3">
   <script src="tr-os.config.js"></script>
   <script src="tr-os.runtime.js?v=20261022.8"></script>
   <script src="theme.js?v=3" defer></script>
@@ -16,11 +16,12 @@
       <a class="brand" href="/">T<span>TR-os<small>Admin</small></span></a>
       <nav class="side-nav" aria-label="Adminsektioner">
         <a class="side-link selected" href="#overview" aria-current="location">&Ouml;versikt</a>
-        <a class="side-link" href="#members">Medlemmar</a>
-        <a class="side-link" href="#cloud-settings">Cloud</a>
+        <a class="side-link" href="#traffic">Bes&ouml;k</a>
+        <a class="side-link" href="#reports">Rapporter</a>
         <a class="side-link" href="#bans">Sp&auml;rrlista</a>
         <a class="side-link" href="#support">Supportchatt</a>
-        <a class="side-link" href="#reports">Rapporter</a>
+        <a class="side-link" href="#members">Medlemmar</a>
+        <a class="side-link" href="#cloud-settings">Cloud</a>
         <a class="side-link" href="#system">System</a>
         <a class="side-link site-link" href="/">Hemsidan &rarr;</a>
       </nav>
@@ -150,7 +151,7 @@
             </div>
           </div>
         </section>
-        <section class="traffic-panel admin-section" aria-labelledby="traffic-title">
+        <section id="traffic" class="traffic-panel admin-section" aria-labelledby="traffic-title">
           <div class="section-top">
             <div><h2 id="traffic-title">Bes&ouml;k</h2><p>Bes&ouml;kare och sidvisningar &middot; Stockholmstid</p></div>
             <div class="period-tabs" role="group" aria-label="Statistikperiod">
@@ -182,7 +183,7 @@
       </section>
     </main>
   </div>
-  <script src="admin.js?v=20261208.1" defer></script>
+  <script src="admin.js?v=20261208.2" defer></script>
   <script src="online.js?v=20261022.8" defer></script>
 </body>
 </html>

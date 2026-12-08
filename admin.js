@@ -1,5 +1,18 @@
 (() => {
   const $ = id => document.getElementById(id);
+  const adminNavLinks = [...document.querySelectorAll('.side-link[href^="#"]')];
+  function syncAdminNavigation() {
+    const active = adminNavLinks.find(link => link.hash === location.hash) || adminNavLinks[0];
+    adminNavLinks.forEach(link => {
+      const selected = link === active;
+      link.classList.toggle('selected', selected);
+      if (selected) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', syncAdminNavigation);
+  adminNavLinks.forEach(link => link.addEventListener('click', () => setTimeout(syncAdminNavigation, 0)));
+  syncAdminNavigation();
   let authorization = '', timer, expires = 0, pending = false, pushReady = false, pushRegistration = null;
   const imageUrls = new Set();
   let traffic, period = 'today', databaseConnected = null;
