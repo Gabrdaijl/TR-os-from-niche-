@@ -564,6 +564,8 @@
       <iframe id="tros-frame"
         sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
         allowfullscreen
+        webkitallowfullscreen
+        title="Filmspelare"
         allow="autoplay;fullscreen;picture-in-picture;encrypted-media"
         referrerpolicy="no-referrer">
       </iframe>`;
@@ -619,10 +621,27 @@
     });
   }
 
+  let movieVideoObserver = null;
   function installMovieAdBlock(frame) {
     try {
       const doc = frame.contentDocument;
-      if (!doc?.documentElement || doc.documentElement.dataset.trosMovieAdBlock === '1') return;
+      if (!doc?.documentElement) return;
+
+      // Some mobile browsers default embedded video to a native full-screen
+      // surface. Keep it inline so the responsive player controls stay usable.
+      const prepareVideos = () => {
+        doc.querySelectorAll('video').forEach(video => {
+          video.setAttribute('playsinline', '');
+          video.setAttribute('webkit-playsinline', '');
+        });
+      };
+      prepareVideos();
+      movieVideoObserver?.disconnect();
+      const Observer = frame.contentWindow?.MutationObserver || window.MutationObserver;
+      movieVideoObserver = new Observer(prepareVideos);
+      movieVideoObserver.observe(doc.documentElement, { childList: true, subtree: true });
+
+      if (doc.documentElement.dataset.trosMovieAdBlock === '1') return;
       doc.documentElement.dataset.trosMovieAdBlock = '1';
       const script = doc.createElement('script');
       script.src = new URL('/frame-controls.js?v=20261020.7', location.origin).href;
@@ -754,6 +773,8 @@
   function failedPlayerSource(generation) {
     if (generation !== playerGeneration || !playerPath) return;
     const frame = document.getElementById('tros-frame');
+    movieVideoObserver?.disconnect();
+    movieVideoObserver = null;
     frame.style.visibility = 'hidden';
     {
       ++playerGeneration;
@@ -769,6 +790,8 @@
     status.textContent = 'Startar filmanslutningen…';
     status.style.display = 'flex';
     document.getElementById('tros-frame').style.visibility = 'hidden';
+    movieVideoObserver?.disconnect();
+    movieVideoObserver = null;
     playerSource = index;
     const generation = ++playerGeneration;
     const sources = [
@@ -833,6 +856,8 @@
     playerPath = '';
     document.getElementById('tros-player').classList.remove('open');
     notifyMobilePlayer(false);
+    movieVideoObserver?.disconnect();
+    movieVideoObserver = null;
     document.getElementById('tros-frame').src = 'about:blank';
     document.body.style.overflow = '';
   }

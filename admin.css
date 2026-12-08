@@ -52,3 +52,64 @@ aside{z-index:5}.side-nav{display:grid;gap:5px}.side-link{align-items:center;min
 @media(prefers-reduced-motion:reduce){.notice-item{animation:none}}
 
 .cloud-site-form{display:grid;gap:12px;max-width:760px}.cloud-site-form>label{font-weight:600}.cloud-site-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line,#334155);border-radius:10px;background:var(--panel,#101827);color:inherit;font:inherit}.cloud-site-actions{display:flex;flex-wrap:wrap;gap:9px}.cloud-site-form .moderation-state{margin:0}@media(max-width:600px){.cloud-site-actions>*{flex:1 1 100%}}
+
+/* A calmer, more readable admin surface across desktop and touch screens. */
+:root{--admin-radius:16px;--admin-shadow:0 16px 42px #0003}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{background:radial-gradient(ellipse at 86% -10%,color-mix(in srgb,var(--green) 11%,transparent),transparent 42%),radial-gradient(ellipse at 0 42%,#16243a44,transparent 45%),var(--bg)}
+aside{backdrop-filter:blur(16px)}
+.side-link{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+.side-link:hover{border-color:var(--line);transform:translateX(2px)}
+main{padding-bottom:54px}
+.hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,.system-panel,.traffic-panel,.priority-panel,.conversation-panel,.conversations-list{box-shadow:var(--admin-shadow)}
+.hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,.system-panel,.traffic-panel,.conversation-panel,.conversations-list{border-radius:var(--admin-radius)}
+.hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,.conversation-panel,.conversations-list{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.hero-card:hover,.service:hover,.report-card:hover,.ban-card:hover,.member-admin-box:hover{border-color:color-mix(in srgb,var(--green) 32%,var(--line));box-shadow:0 18px 48px #0004}
+button,.period-tabs button,.notice-action{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+button:active,.notice-action:active{transform:translateY(1px)}
+input,textarea,select{max-width:100%;border-radius:10px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.section-top{scroll-margin-top:115px}
+.section-heading p,.moderation-state,.member-form-hint{max-width:72ch;line-height:1.55}
+.priority-panel{border-radius:var(--admin-radius)}
+.notice-item{backdrop-filter:blur(16px)}
+.report-card{overflow:hidden}
+.report-text{line-height:1.75}
+.report-image{object-fit:contain;background:#080c14}
+.member-admin-box,.conversation-panel,.conversations-list{background:color-mix(in srgb,var(--panel) 95%,var(--green) 2%)}
+.system-panel>summary{min-height:54px;display:flex;align-items:center}
+.side-link:focus-visible,.notice-action:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(max-width:760px){
+  html{scroll-padding-top:calc(118px + env(safe-area-inset-top,0px))}
+  aside{padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 12px 30px #0003}
+  .side-nav{padding:2px 1px 5px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .side-link{scroll-snap-align:start;min-height:42px;border-color:color-mix(in srgb,var(--line) 75%,transparent);background:color-mix(in srgb,var(--panel) 82%,transparent)}
+  .side-link:hover{transform:none}
+  .side-link.selected{border-color:color-mix(in srgb,var(--green) 48%,var(--line));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 13%,transparent)}
+  .side-link.site-link{display:flex}
+  main{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+  header{gap:10px}
+  .header-actions{max-width:58%;}
+  .header-actions button{min-height:44px;border-radius:12px}
+  .section-top{align-items:flex-start}
+  .section-top>button{flex:0 0 auto;min-height:42px}
+  .hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,.conversation-panel,.conversations-list{box-shadow:0 10px 26px #0003}
+  .member-admin-box,.report-card,.ban-card{border-radius:14px}
+  .report-card-top{gap:8px}
+  .report-text,.ban-details,.conversation-messages{overflow-wrap:anywhere}
+  .conversation-panel{scroll-margin-top:calc(120px + env(safe-area-inset-top,0px))}
+  .conversation-panel form button,.member-admin-form button,.cloud-site-actions button{min-height:46px}
+  .system-panel>summary{min-height:52px;padding:14px}
+}
+@media(max-width:420px){
+  main{padding-inline:12px}
+  header{align-items:flex-start;flex-direction:column}
+  .header-actions{max-width:none;width:100%;justify-content:flex-start}
+  .header-actions .state{max-width:none}
+  .header-actions button{flex:1 1 auto}
+  .section-top>button{min-width:94px}
+  .section-heading h2{flex-wrap:wrap}
+  .priority-item{grid-template-columns:10px minmax(0,1fr) auto;}
+  .priority-item>svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.side-link,.hero-card,.service,.card,.member-admin-box,.report-card,.ban-card,button,.notice-action{transition:none}}
