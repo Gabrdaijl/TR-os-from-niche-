@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const fullscreen = $('site-fullscreen'), dialog = $('report-dialog'), form = $('report-form');
   const status = $('site-tools-status'), result = $('report-result');
-  const labels = {'n1browser27d.html':'browser','n1chetesting2.html':'games','nm.html':'movies','nai.html':'ai','launcher.html':'cloud'};
+  const labels = {'n1browser27d.html':'browser','n1chetesting2.html':'games','roblox.html':'games','nm.html':'movies','nai.html':'ai','launcher.html':'cloud'};
   let selectedImage = '', imageTask = null, imageVersion = 0, imageError = '', sending = false, submissionId = '';
   const uuid = () => { try { if(typeof crypto!=='undefined' && crypto.randomUUID)return crypto.randomUUID(); } catch {} return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, value=>{const n=Math.floor(Math.random()*16);return(value==='x'?n:(n&3)|8).toString(16);}); };
   const clientId = (() => { try { let value = localStorage.getItem('tros-report-client'); if (!/^[a-f0-9-]{36}$/i.test(value || '')) { value = uuid(); localStorage.setItem('tros-report-client',value); } return value; } catch { return uuid(); } })();
