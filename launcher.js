@@ -157,16 +157,26 @@
       });
       if (!response.ok) return;
       const data = await response.json();
-      if (typeof data.url !== 'string' || !data.url.trim()) return;
-      const target = new URL(data.url);
+      const sourceUrl = typeof data.url === 'string' && data.url.trim()
+        ? data.url.trim()
+        : 'https://ihearttsu.b-cdn.net/launcher.html';
+      const target = new URL(sourceUrl);
       if (target.protocol !== 'https:' || target.username || target.password || target.origin === location.origin) {
         cloudSourceWarning.textContent = 'Cloud-länken är ogiltig. Cloud-katalogen visas i stället.';
         cloudSourceWarning.hidden = false;
         return;
       }
-      const knownWrongPage = target.hostname === 'ihearttsu.b-cdn.net' &&
-        (target.pathname === '/' || target.pathname === '/launcher.html');
-      if (knownWrongPage || (target.hostname === 't9os.space' && target.pathname === '/launcher.html')) {
+      if (target.hostname === 'ihearttsu.b-cdn.net') {
+        if (target.pathname === '/' || target.pathname === '/launcher.html') {
+          target.href = 'https://ihearttsu.b-cdn.net/launcher.html';
+        }
+        if (target.pathname !== '/launcher.html') {
+          cloudSourceWarning.textContent = 'Den sparade länken är inte Cloud. Cloud-katalogen visas i stället.';
+          cloudSourceWarning.hidden = false;
+          return;
+        }
+      }
+      if (target.hostname === 't9os.space' && target.pathname === '/launcher.html') {
         cloudSourceWarning.textContent = 'Den sparade länken visar inte Cloud. Cloud-katalogen visas i stället.';
         cloudSourceWarning.hidden = false;
         return;
