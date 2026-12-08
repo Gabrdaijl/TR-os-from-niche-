@@ -434,6 +434,7 @@
       #tros-player-fullscreen{grid-column:3;grid-row:2;width:100%;padding-right:6px;padding-left:6px;font-size:11px}
       #tros-player-source,#tros-player-next,#tros-player-fullscreen{height:40px;border-radius:12px}
       #tros-player-status{inset:126px 10px 10px;padding:22px 16px;font-size:14px}
+      #tros-player-status.tros-mobile-wait{inset:auto 10px max(12px,env(safe-area-inset-bottom,0px));min-height:0;padding:12px 14px;border-radius:14px;background:rgba(8,11,15,.9);font-size:13px;backdrop-filter:blur(12px)}
     }
   `;
   document.head.appendChild(style);
@@ -610,6 +611,7 @@
           return;
         }
       } catch (_) {}
+      document.getElementById('tros-player-status').classList.remove('tros-mobile-wait');
       document.getElementById('tros-frame').style.visibility = 'visible';
       document.getElementById('tros-player-status').style.display = 'none';
     });
@@ -766,6 +768,24 @@
   let playerSource = 0, playerPath = '', playerGeneration = 0;
   let playerFrameGeneration = 0, playerFrameLoaded = false;
   let playerFallbackAttempts = 0;
+  function isMobileMovieView() {
+    return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      || window.matchMedia('(max-width: 700px)').matches;
+  }
+  function keepMobileMovieLoading(generation, reason) {
+    if (generation !== playerGeneration) return;
+    const frame = document.getElementById('tros-frame');
+    const status = document.getElementById('tros-player-status');
+    frame.style.visibility = 'visible';
+    status.classList.add('tros-mobile-wait');
+    status.textContent = reason + ' Filmspelaren fortsätter ladda. Vänta lite till eller välj en annan källa manuellt.';
+    status.style.display = 'flex';
+    window.setTimeout(() => {
+      if (generation !== playerGeneration || !status.classList.contains('tros-mobile-wait')) return;
+      status.style.display = 'none';
+    }, 7000);
+  }
   function readMovieFrameText(frame, depth = 0, budget = { remaining: 8 }) {
     try {
       const doc = frame?.contentDocument;
@@ -791,6 +811,7 @@
     movieVideoObserver?.disconnect();
     movieVideoObserver = null;
     frame.style.visibility = 'hidden';
+    document.getElementById('tros-player-status').classList.remove('tros-mobile-wait');
     {
       ++playerGeneration;
       frame.src = 'about:blank';
@@ -814,6 +835,7 @@
   }
   async function changePlayerSource(index, automatic = false) {
     const status = document.getElementById('tros-player-status');
+    status.classList.remove('tros-mobile-wait');
     if (!automatic) playerFallbackAttempts = 0;
     status.textContent = automatic ? 'Byter till nästa filmkälla…' : 'Startar filmanslutningen…';
     status.style.display = 'flex';
@@ -850,14 +872,20 @@
     frame.src = src;
     setTimeout(() => {
       if (generation !== playerGeneration) return;
-      if (!playerFrameLoaded) { retryMovieSource(generation, 'Filmkällan svarade inte i tid.'); return; }
+      if (!playerFrameLoaded) {
+        if (isMobileMovieView()) { keepMobileMovieLoading(generation, 'Filmkällan svarar långsamt.'); return; }
+        retryMovieSource(generation, 'Filmkällan svarade inte i tid.'); return;
+      }
       try {
         const text = readMovieFrameText(frame);
         if (frame.contentDocument?.querySelector('[data-tros-proxy-error]') || /there was an error loading|this page could not be loaded through TR-os/i.test(text)) {
           failedPlayerSource(generation);
           return;
         }
-        if (/loading\s*,?\s*one moment/i.test(text)) retryMovieSource(generation, 'Safari fastnade på filmkällans "Loading, one moment".');
+        if (/loading\s*,?\s*one moment/i.test(text)) {
+          if (isMobileMovieView()) { keepMobileMovieLoading(generation, 'Filmkällan behöver mer tid på mobilen.'); return; }
+          retryMovieSource(generation, 'Safari fastnade på filmkällans "Loading, one moment".');
+        }
       } catch (_) {}
     }, 25000);
   }
