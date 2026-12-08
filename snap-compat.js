@@ -2,7 +2,10 @@
 // TR-os service-worker control to upstream pages. Missing optional support must
 // not crash the whole chat. No authentication or verification code is changed.
 (() => {
-  const release = '20261208.1';
+  const release = '20261208.2';
+  const cacheName = 'tr-os-snap-compat-v1';
+  const cacheMaxBytes = 8 * 1024 * 1024;
+  const cacheMaxAge = 30 * 24 * 60 * 60 * 1000;
   const sourceHashes = new Map([
     ['/dw/14a374cb957e6774b9f0.js', 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c'],
     ['/dw/d24e064720eebcef016c.js', '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0'],
@@ -16,9 +19,51 @@
     return source.replace(add, 'navigator.serviceWorker?.addEventListener("message",n)')
       .replace(remove, 'navigator.serviceWorker?.removeEventListener("message",n)');
   }
+  function cacheKeys(sourceHash) {
+    const root = '/__tr-os-cache/snapchat/' + release + '/' + sourceHash;
+    return [new Request(new URL(root + '/body', location.origin)), new Request(new URL(root + '/meta', location.origin))];
+  }
+  function eligibleHash(url) {
+    if (!(url instanceof URL) || url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hostname !== 'cf-st.sc-cdn.net') return '';
+    return sourceHashes.get(url.pathname) || '';
+  }
+  async function cachedResponse(url) {
+    const sourceHash = eligibleHash(url);
+    if (!sourceHash || !('caches' in window)) return null;
+    const cache = await caches.open(cacheName);
+    const [bodyKey, metaKey] = cacheKeys(sourceHash);
+    const [body, metadataResponse] = await Promise.all([cache.match(bodyKey), cache.match(metaKey)]);
+    if (!body?.body || !metadataResponse) return null;
+    try {
+      const metadata = await metadataResponse.json();
+      if (metadata.release !== release || metadata.sourceHash !== sourceHash ||
+          !Number.isFinite(metadata.savedAt) || Date.now() - metadata.savedAt > cacheMaxAge ||
+          !Array.isArray(metadata.headers)) {
+        await Promise.all([cache.delete(bodyKey), cache.delete(metaKey)]);
+        return null;
+      }
+      return { body: body.body, headers: metadata.headers, status: 200, statusText: metadata.statusText || 'OK' };
+    } catch {
+      await Promise.all([cache.delete(bodyKey), cache.delete(metaKey)]).catch(() => {});
+      return null;
+    }
+  }
+  async function storePatchedResponse(sourceHash, original, size) {
+    if (size > cacheMaxBytes || !(original.body instanceof Uint8Array) || !('caches' in window)) return;
+    try {
+      const cache = await caches.open(cacheName);
+      const [bodyKey, metaKey] = cacheKeys(sourceHash);
+      await cache.put(bodyKey, new Response(original.body.slice(), { status: 200,
+        headers: { 'content-type': 'application/octet-stream' } }));
+      await cache.put(metaKey, new Response(JSON.stringify({ release, sourceHash, savedAt: Date.now(),
+        statusText: original.statusText || 'OK', headers: original.headers }), { status: 200,
+        headers: { 'content-type': 'application/json' } }));
+      const allowed = new Set([...sourceHashes.values()].flatMap(hash => cacheKeys(hash).map(key => key.url)));
+      for (const key of await cache.keys()) if (!allowed.has(key.url)) await cache.delete(key);
+    } catch {}
+  }
   async function response(original, url, report) {
-    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hostname !== 'cf-st.sc-cdn.net') return original;
-    const sourceHash = sourceHashes.get(url.pathname);
+    const sourceHash = eligibleHash(url);
     if (!sourceHash) return original;
     const finish = (outcome, value) => { try { report?.(outcome); } catch {} return value; };
     if (original.status !== 200) return finish('skipped-status', original);
@@ -58,10 +103,11 @@
       failure = 'encode-error';
       const result = { ...original, body: new TextEncoder().encode(fixed),
         headers: original.headers.filter(([name]) => !/^(content-length|content-encoding|etag|digest|content-digest|content-md5)$/i.test(name)) };
+      void storePatchedResponse(sourceHash, result, length);
       Promise.resolve(forward.cancel()).catch(() => {});
       return finish('applied', result);
     } catch { return finish(failure, fallback); }
     finally { clearTimeout(timer); clearTimeout(idleTimer); reader.releaseLock(); }
   }
-  window.TR_OS_SNAP_COMPAT = { release, response };
+  window.TR_OS_SNAP_COMPAT = { release, response, cachedResponse };
 })();

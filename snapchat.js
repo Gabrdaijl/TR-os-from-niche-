@@ -1,5 +1,5 @@
 (async () => {
-  const release = '20261208.1';
+  const release = '20261208.2';
   const query = new URL(location.href).searchParams;
   const compatibilityEnabled = query.get('optionalNotifications') !== '0';
   const diagnostics = query.get('diagnostics') === '1';
@@ -83,6 +83,15 @@
     if (compatibilityEnabled) {
       const request = transport.request.bind(transport);
       transport.request = async (...args) => {
+        if (args[1] === 'GET') {
+          try {
+            const cached = await window.TR_OS_SNAP_COMPAT.cachedResponse(args[0]);
+            if (cached) {
+              if (diagnostics) support?.compatibility('cache-hit');
+              return cached;
+            }
+          } catch {}
+        }
         const response = await request(...args);
         return args[1] === 'GET' ? window.TR_OS_SNAP_COMPAT.response(response, args[0], outcome => {
           support?.compatibility(outcome);
