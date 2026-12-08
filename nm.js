@@ -765,12 +765,27 @@
 
   let playerSource = 0, playerPath = '', playerGeneration = 0;
   let playerFrameGeneration = 0, playerFrameLoaded = false;
+  let playerFallbackAttempts = 0;
+  function readMovieFrameText(frame, depth = 0, budget = { remaining: 8 }) {
+    try {
+      const doc = frame?.contentDocument;
+      if (!doc) return '';
+      let text = doc.body?.innerText || '';
+      if (depth < 3 && budget.remaining > 0) {
+        for (const nested of doc.querySelectorAll('iframe')) {
+          if (budget.remaining-- <= 0) break;
+          text += '\n' + readMovieFrameText(nested, depth + 1, budget);
+        }
+      }
+      return text.slice(0, 30000);
+    } catch (_) { return ''; }
+  }
   function notifyMobilePlayer(open) {
     try {
       if (window.parent !== window) window.parent.postMessage({ trosMobilePlayer: open ? 'open' : 'close' }, location.origin);
     } catch (_) {}
   }
-  function failedPlayerSource(generation) {
+  function failedPlayerSource(generation, message = '') {
     if (generation !== playerGeneration || !playerPath) return;
     const frame = document.getElementById('tros-frame');
     movieVideoObserver?.disconnect();
@@ -779,15 +794,28 @@
     {
       ++playerGeneration;
       frame.src = 'about:blank';
-      document.getElementById('tros-player-sub').textContent = 'Källan kunde inte laddas. Välj en annan källa ovan.';
+      document.getElementById('tros-player-sub').textContent = message ? 'Filmkällorna svarar inte just nu' : 'Källan kunde inte laddas. Välj en annan källa ovan.';
       const status = document.getElementById('tros-player-status');
-      status.textContent = 'Den här källan kunde inte laddas just nu. Välj en annan källa ovan eller tryck på Byt källa. Inget byte sker automatiskt.';
+      status.textContent = message || 'Den här källan kunde inte laddas just nu. Välj en annan källa ovan eller tryck på Byt källa. Inget byte sker automatiskt.';
       status.style.display = 'flex';
     }
   }
-  async function changePlayerSource(index) {
+  function retryMovieSource(generation, reason) {
+    if (generation !== playerGeneration) return;
+    if (playerFallbackAttempts < 2) {
+      playerFallbackAttempts++;
+      const status = document.getElementById('tros-player-status');
+      status.textContent = reason + ' Provar nästa filmkälla automatiskt…';
+      status.style.display = 'flex';
+      void changePlayerSource((playerSource + 1) % 3, true);
+      return;
+    }
+    failedPlayerSource(generation, reason + ' Alla tillgängliga filmkällor har fastnat. Välj en källa ovan och försök igen senare.');
+  }
+  async function changePlayerSource(index, automatic = false) {
     const status = document.getElementById('tros-player-status');
-    status.textContent = 'Startar filmanslutningen…';
+    if (!automatic) playerFallbackAttempts = 0;
+    status.textContent = automatic ? 'Byter till nästa filmkälla…' : 'Startar filmanslutningen…';
     status.style.display = 'flex';
     document.getElementById('tros-frame').style.visibility = 'hidden';
     movieVideoObserver?.disconnect();
@@ -822,10 +850,14 @@
     frame.src = src;
     setTimeout(() => {
       if (generation !== playerGeneration) return;
-      if (!playerFrameLoaded) { failedPlayerSource(generation); return; }
+      if (!playerFrameLoaded) { retryMovieSource(generation, 'Filmkällan svarade inte i tid.'); return; }
       try {
-        const text = frame.contentDocument?.body?.innerText || '';
-        if (frame.contentDocument?.querySelector('[data-tros-proxy-error]') || /there was an error loading|this page could not be loaded through TR-os/i.test(text)) failedPlayerSource(generation);
+        const text = readMovieFrameText(frame);
+        if (frame.contentDocument?.querySelector('[data-tros-proxy-error]') || /there was an error loading|this page could not be loaded through TR-os/i.test(text)) {
+          failedPlayerSource(generation);
+          return;
+        }
+        if (/loading\s*,?\s*one moment/i.test(text)) retryMovieSource(generation, 'Safari fastnade på filmkällans "Loading, one moment".');
       } catch (_) {}
     }, 25000);
   }
@@ -833,6 +865,7 @@
     document.getElementById('tros-player-title').textContent = title;
     document.getElementById('tros-player-sub').textContent   = sub;
     playerPath = new URL(src).pathname;
+    playerFallbackAttempts = 0;
     const player = document.getElementById('tros-player');
     const status = document.getElementById('tros-player-status');
     status.textContent = 'Startar filmanslutningen…';
