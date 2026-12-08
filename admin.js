@@ -4,15 +4,14 @@
   const imageUrls = new Set();
   let traffic, period = 'today', databaseConnected = null;
   let reportIds = null, banIds = null, conversationData = [], conversationsLoaded = false, selectedConversation = '', conversationSignature = '', healthDown = null;
-  let memberUsers = [], memberPayments = [], memberPlans = [], reportedPaymentIds = null, knownMemberIds = null;
+  let memberUsers = [], knownMemberIds = null;
   let memberSearch = '', priorityReports = [], priorityBans = [];
   const priorityStatus = { members: 'loading', reports: 'loading', bans: 'loading', support: 'loading' };
   function notifyAdmin(title, body) {
     const notice=$('notice');
     const lower=title.toLocaleLowerCase('sv-SE');
     let kind='update',symbol='•',href='#overview',actionText='Visa';
-    if(lower.includes('swish')){kind='critical';symbol='!';href='#payments-list';actionText='Godkänn';}
-    else if(lower.includes('kundkonto')){kind='important';symbol='+';href='#members';actionText='Öppna kund';}
+    if(lower.includes('kundkonto')){kind='important';symbol='+';href='#members';actionText='Öppna kund';}
     else if(lower.includes('support')){kind='urgent';symbol='↗';href='#support';actionText='Öppna chatten';}
     else if(lower.includes('felrapport')){kind='urgent';symbol='!';href='#reports';actionText='Granska';}
     else if(lower.includes('spärr')){kind='warning';symbol='!';href='#bans';actionText='Granska';}
@@ -71,8 +70,6 @@
     const panel=$('priority-panel'),list=$('priority-list'),items=[];
     if(databaseConnected===false)items.push({label:'Databasen är inte ansluten',detail:'Närvaro och sparad information kan vara begränsad.',count:1,href:'#system',kind:'critical'});
     if(Object.values(priorityStatus).some(status=>status==='error'))items.push({label:'Några ärenden kunde inte hämtas',detail:'Tryck på Uppdatera för att försöka igen.',count:1,href:'#overview',kind:'critical'});
-    const approvals=memberPayments.filter(payment=>payment.status==='pending'&&payment.paidRequested).length;
-    if(approvals)items.push({label:'Swishbetalningar att godkänna',detail:'Kontrollera betalningen innan åtkomst läggs till.',count:approvals,href:'#payments-list',kind:'critical'});
     const withoutAccess=memberUsers.filter(user=>user.enabled&&!user.active).length;
     if(withoutAccess)items.push({label:'Kunder utan aktiv åtkomst',detail:'Konton som kan behöva få eller förlänga sin tid.',count:withoutAccess,href:'#members',kind:'important'});
     const soon=memberUsers.filter(user=>user.enabled&&user.active&&Number(user.accessUntilMs)>Date.now()&&Number(user.accessUntilMs)<=Date.now()+3*24*60*60*1000).length;
@@ -87,7 +84,7 @@
     if(!items.length){
       const empty=document.createElement('div');empty.className='priority-clear';
       const mark=document.createElement('span');mark.className='priority-clear-mark';mark.setAttribute('aria-hidden','true');mark.textContent='✓';
-      const copy=document.createElement('span');copy.textContent='Allt är uppdaterat. Nya betalningar, konton och meddelanden visas här först.';
+      const copy=document.createElement('span');copy.textContent='Allt ar uppdaterat. Nya konton och meddelanden visas har forst.';
       empty.append(mark,copy);list.replaceChildren(empty);
     }else{
       list.replaceChildren(...items.map(item=>{
@@ -325,42 +322,11 @@
     const wrapper=document.createElement('label');wrapper.append(document.createTextNode(label));
     const input=document.createElement('input');input.type=type;input.name=name;if(value!==undefined&&value!==null)input.value=String(value);Object.assign(input,extra);wrapper.append(input);return wrapper;
   }
-  function renderPayments(){
-    const payments=memberPayments.slice().sort((a,b)=>{
-      const waitingA=a.status==='pending'&&a.paidRequested,waitingB=b.status==='pending'&&b.paidRequested;
-      if(waitingA!==waitingB)return waitingB-waitingA;
-      const time=value=>Date.parse(value||'')||Number(value)||0;
-      return time(b.customerReportedPaidAt||b.createdAt)-time(a.customerReportedPaidAt||a.createdAt);
-    }).slice(0,100);
-    $('payments-list').replaceChildren(...(payments.length?payments.map(payment=>{
-      const card=document.createElement('article');card.className='member-card payment-card';
-      const detail=document.createElement('div');detail.className='member-card-details';
-      const name=document.createElement('strong');name.textContent=payment.firstName+' '+payment.lastName;
-      const meta=document.createElement('span');meta.textContent=payment.email+' · '+payment.amount+' kr · '+payment.durationDays+' dagar';
-      const status=document.createElement('span');
-      status.textContent=payment.status==='paid'?'Betalning godkänd manuellt':payment.status==='pending'&&payment.paidRequested?'Anmäld · väntar på din kontroll':payment.status==='pending'?'Väntar på att medlemmen anmäler betalningen':'Betalning '+payment.status;
-      const when=document.createElement('time');when.textContent=(payment.confirmedAt?'Godkänd ':payment.customerReportedPaidAt?'Anmäld ':'Skapad ')+new Date(payment.confirmedAt||payment.customerReportedPaidAt||payment.createdAt).toLocaleString('sv-SE');
-      detail.append(name,meta,status,when);
-      if(payment.reportedFirstName||payment.reportedLastName){const payer=document.createElement('span');payer.textContent='Anmält betalarens namn: '+[payment.reportedFirstName,payment.reportedLastName].filter(Boolean).join(' ');detail.append(payer);}
-      const ref=document.createElement('code');ref.textContent='Meddelande i Swish: '+payment.reference;detail.append(ref);
-      if(payment.status==='pending'&&payment.paidRequested){
-        const confirm=document.createElement('button');confirm.type='button';confirm.className='confirm-payment';confirm.textContent='Bekräfta Swish';
-        confirm.addEventListener('click',async()=>{
-          confirm.disabled=true;confirm.textContent='Godkänner…';
-          try{await memberRequest('/api/admin/payments/'+encodeURIComponent(payment.id)+'/confirm',{method:'POST',body:'{}'});await refreshMembership();$('members-state').textContent='Betalningen godkändes och '+payment.durationDays+' dagar lades till för '+payment.firstName+' '+payment.lastName+'.';}
-          catch(error){$('members-state').textContent=error.message;confirm.disabled=false;confirm.textContent='Försök igen';}
-        });
-        card.append(detail,confirm);
-      }else card.append(detail);
-      return card;
-    }):[Object.assign(document.createElement('p'),{className:'member-empty',textContent:'Inga Swishbetalningar ännu.'})]));
-  }
   function renderMemberStats(){
     const active=memberUsers.filter(user=>user.active).length;
     const expired=memberUsers.filter(user=>user.enabled&& !user.active).length;
     const paused=memberUsers.filter(user=>!user.enabled).length;
-    const waiting=memberPayments.filter(payment=>payment.status==='pending'&&payment.paidRequested).length;
-    const stats=[['Konton',memberUsers.length],['Aktiva',active],['Utan aktiv tid',expired],['Pausade',paused],['Väntar på godkännande',waiting]];
+    const stats=[['Konton',memberUsers.length],['Aktiva',active],['Utan aktiv tid',expired],['Pausade',paused]];
     $('member-stats').replaceChildren(...stats.map(([label,value])=>{
       const card=document.createElement('div');card.className='member-stat';
       const number=document.createElement('strong');number.textContent=format(value);
@@ -403,7 +369,7 @@
         catch(error){$('members-state').textContent=error.message;reset.disabled=false;reset.textContent='Försök igen';}
       });
       const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Ta bort konto';remove.addEventListener('click',async()=>{
-        if(!window.confirm('Ta bort kontot för '+user.firstName+' '+user.lastName+'? Kunden kan inte logga in efteråt och kontots betalningshistorik tas bort.'))return;
+        if(!window.confirm('Ta bort kontot för '+user.firstName+' '+user.lastName+'? Kunden kan inte logga in efteråt och kontots data tas bort.'))return;
         remove.disabled=true;remove.textContent='Tar bort…';
         try{await memberRequest('/api/admin/members/'+encodeURIComponent(user.id),{method:'DELETE'});await refreshMembership();$('members-state').textContent='Kontot för '+user.firstName+' '+user.lastName+' togs bort.';}
         catch(error){$('members-state').textContent=error.message;remove.disabled=false;remove.textContent='Försök igen';}
@@ -432,19 +398,27 @@
     const generation=authGeneration;
     try{
       const data=await memberRequest('/api/admin/members');if(generation!==authGeneration||!authorization)return;
-      memberUsers=Array.isArray(data.users)?data.users:[];memberPayments=Array.isArray(data.payments)?data.payments:[];
+      memberUsers=Array.isArray(data.users)?data.users:[];
       priorityStatus.members='ready';renderPriorityQueue();
       const currentMemberIds=new Set(memberUsers.map(user=>user.id));
       if(knownMemberIds)for(const user of memberUsers)if(!knownMemberIds.has(user.id))notifyAdmin('Nytt kundkonto',user.firstName+' '+user.lastName+' · '+user.email+' · tilldela åtkomsttid.');
       knownMemberIds=currentMemberIds;
-      const current=new Set(memberPayments.filter(payment=>payment.status==='pending'&&payment.paidRequested).map(payment=>payment.id));
-      if(reportedPaymentIds)for(const id of current)if(!reportedPaymentIds.has(id)){const payment=memberPayments.find(item=>item.id===id);if(payment)notifyAdmin('Swishbetalning att godkänna','Betalare: '+[payment.reportedFirstName,payment.reportedLastName].filter(Boolean).join(' ')+' · Konto: '+payment.firstName+' '+payment.lastName+' · '+payment.amount+' kr för '+payment.durationDays+' dagar · ref '+payment.reference);}
-      reportedPaymentIds=current;
-      renderMemberStats();renderPayments();renderMembers();
+      renderMemberStats();renderMembers();
       $('members-state').textContent=memberUsers.length+' kundkonton · du styr åtkomsttiden direkt.';
       return true;
     }catch(error){if(generation===authGeneration&&authorization){priorityStatus.members='error';renderPriorityQueue();$('members-state').textContent=error.message;}return false;}
   }
+  async function refreshCloudSite(){
+    try{const data=await memberRequest('/api/admin/cloud/site');$('cloud-site-url').value=data.url||'';$('cloud-site-state').textContent=data.url?'Cloud-lank sparad.':'Ingen Cloud-lank sparad.';}
+    catch(error){$('cloud-site-state').textContent=error.message;}
+  }
+  $('cloud-site-form').addEventListener('submit',async event=>{
+    event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Sparar...';
+    try{const data=await memberRequest('/api/admin/cloud/site',{method:'PUT',body:JSON.stringify({url:$('cloud-site-url').value.trim()})});$('cloud-site-url').value=data.url||'';$('cloud-site-state').textContent=data.url?'Cloud-lank sparad.':'Cloud-lank borttagen.';}
+    catch(error){$('cloud-site-state').textContent=error.message;}
+    finally{button.disabled=false;button.textContent='Spara Cloud-lank';}
+  });
+  $('cloud-site-clear').addEventListener('click',()=>{$('cloud-site-url').value='';$('cloud-site-form').requestSubmit();});
   $('member-refresh').addEventListener('click',refreshMembership);
   $('member-search').addEventListener('input',event=>{memberSearch=event.currentTarget.value;renderMembers();});
   $('bulk-grant-time-form').addEventListener('submit',async event=>{
@@ -529,6 +503,7 @@
       }));
       $('scope').textContent = data.scope;
       $('updated').textContent = 'Senast kontrollerad ' + new Date(data.checkedAt).toLocaleTimeString('sv-SE') + ' · uppdateras var femte minut';
+      await refreshCloudSite();
       await refreshMembership();
       await refreshBans();
       await refreshReports();

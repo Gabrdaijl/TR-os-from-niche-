@@ -15,6 +15,7 @@ const { createReports } = require('./reports.cjs');
 const { COOKIE: MODERATION_COOKIE, cookieDeviceId, createModeration } = require('./moderation.cjs');
 const { createPushNotifications } = require('./push.cjs');
 const { createMemberships } = require('./memberships.cjs');
+const { createCloudSiteSettings } = require('./cloud-site-settings.cjs');
 const { detects: detectsAdultSearch } = require('./adult-search.js');
 
 const BLOCKED_HTML = '<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b111a"><title>Webbläsaren är blockerad · TR-os</title><link rel="stylesheet" href="/support.css?v=20261020.1"></head><body><main class="support-shell blocked-shell"><a class="support-brand" href="/" aria-label="TR-os"><span class="brand-mark">T</span><span>TR-os<small>Hjälpcenter</small></span></a><section class="block-card"><div class="block-icon" aria-hidden="true">!</div><p class="support-eyebrow">ÅTKOMST SPÄRRAD</p><h1>Webbläsaren är blockerad</h1><p class="block-reason"><strong>Anledning:</strong> Systemet har upptäckt sökningar efter pornografiskt eller annat sexuellt innehåll och blockerat webbläsaren automatiskt.</p><p class="block-help">Kontakta administratören så hjälper han dig med problemet.</p><section class="support-chat-card" aria-labelledby="moderation-chat-title"><div class="chat-heading"><div><p class="support-eyebrow">SUPPORT</p><h2 id="moderation-chat-title">Skriv till admin</h2></div><span class="chat-status"><i></i> Privat ärende</span></div><p class="chat-intro">Beskriv vad som hänt. Du kan fortsätta chatten även efter att spärren hävts.</p><div id="moderation-chat-messages" class="support-messages" role="log" aria-live="polite"></div><form id="moderation-chat-form" class="support-form"><label class="sr-only" for="moderation-chat-input">Ditt meddelande</label><textarea id="moderation-chat-input" maxlength="2000" required rows="3" placeholder="Skriv ditt meddelande…"></textarea><div class="support-form-bottom"><span id="moderation-chat-state" role="status" aria-live="polite"></span><button type="submit"><span>Skicka</span><span aria-hidden="true">↗</span></button></div></form><button id="moderation-push" class="push-opt-in" type="button">Få en notis när admin svarar</button><span id="moderation-push-state" class="push-state" role="status" aria-live="polite"></span><a class="support-link" href="/support.html">Öppna supportchatten senare <span aria-hidden="true">→</span></a></section></section><footer class="support-footer">TR-os · Hjälpcenter</footer></main><script src="/moderation-client.js?v=20261020.1" defer></script></body></html>';
@@ -53,6 +54,7 @@ function createApp(options = {}) {
   const activeCount = () => [...sessions.values()].filter(s => Date.now() - s.seen < 90000).length;
   const redisCircuit = createRedisCircuit();
   const redisStorage = createRedisStorage(env);
+  const cloudSiteSettings = createCloudSiteSettings(redisStorage, redisCircuit);
   const presence = createPresence(env, activeCount, fetch, redisCircuit);
   const traffic = createTraffic(env, fetch, redisCircuit);
   const moderation = createModeration(env, fetch, redisCircuit);
@@ -249,26 +251,15 @@ function createApp(options = {}) {
         appendCookie(res, memberships.clearSessionCookie(req, env));
         return json(res, 200, { ok: true });
       }
-      if (route === '/api/membership/payments') {
-        if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
-        if (!allowed(req, 'member-payment', 4)) return json(res, 429, { error: 'Vänta lite innan du försöker igen.' });
-        const payment = await memberships.createPayment(req);
-        return json(res, 200, { payment, swishNumber: memberships.swishNumber });
-      }
-      const reportPaymentMatch = route.match(/^\/api\/membership\/payments\/([a-f0-9-]{36})\/report$/i);
-      if (reportPaymentMatch) {
-        if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
-        if (!allowed(req, 'member-payment-report', 4)) return json(res, 429, { error: 'Vänta lite innan du försöker igen.' });
-        const result = await memberships.markPaid(req, reportPaymentMatch[1], await body(req, 4000));
-        if (result.notified) {
-          const payment = result.payment;
-          const payer = [payment.reportedFirstName, payment.reportedLastName].filter(Boolean).join(' ');
-          const customer = [payment.firstName, payment.lastName].filter(Boolean).join(' ');
-          notify(push.notifyAdmins('Swishbetalning att godkänna', payer + ' · konto ' + customer + ' · ' + payment.amount + ' kr för ' + payment.durationDays + ' dagar · ref ' + payment.reference, '/admin.html#members', 'member-payment-report-' + payment.id));
-        }
-        return json(res, 200, { payment: result.payment });
-      }
       return json(res, 404, { error: 'Not found' });
+    }
+    if (route === '/api/admin/cloud/site') {
+      if (!adminAuthorized(req, res)) return;
+      if (req.method === 'GET') return json(res, 200, { url: await cloudSiteSettings.get() });
+      if (req.method !== 'PUT') return json(res, 405, { error: 'Use GET or PUT' });
+      if (!allowed(req, 'admin-cloud-site', 8)) return json(res, 429, { error: 'Vänta lite innan du försöker igen.' });
+      const data = await body(req, 4000);
+      return json(res, 200, { url: await cloudSiteSettings.set(data.url) });
     }
     if (route === '/api/admin/login') {
       if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
@@ -378,8 +369,7 @@ function createApp(options = {}) {
         return json(res, 410, { error: 'Abonnemang har tagits bort. Åtkomsttid hanteras direkt på kundkontot.' });
       }
       if (req.method === 'GET') {
-        const [users, payments] = await Promise.all([memberships.listUsers(), memberships.listPayments()]);
-        return json(res, 200, { users, payments });
+        return json(res, 200, { users: await memberships.listUsers() });
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'Use GET or POST' });
       const created = await memberships.adminCreateUser(await body(req, 12000));
@@ -405,15 +395,6 @@ function createApp(options = {}) {
       }
       if (req.method !== 'PATCH') return json(res, 405, { error: 'Use PATCH' });
       return json(res, 200, { user: await memberships.updateUser(adminMemberMatch[1], await body(req, 8000)) });
-    }
-    const adminPaymentMatch = route.match(/^\/api\/admin\/payments\/([a-f0-9-]{36})\/confirm$/i);
-    if (adminPaymentMatch) {
-      if (req.method !== 'POST') return json(res, 405, { error: 'Use POST' });
-      if (!adminAuthorized(req, res)) return;
-      if (!memberships.configured) return json(res, 503, { error: 'Medlemskap kräver en ansluten Redis-databas på servern.' });
-      const result = await memberships.confirmPayment(adminPaymentMatch[1]);
-      notify(push.notifyAdmins('Swishbetalning godkänd', result.payment.firstName + ' ' + result.payment.lastName + ' · ' + result.payment.amount + ' kr.', '/admin.html#members', 'member-payment-approved-' + result.payment.id));
-      return json(res, 200, result);
     }
     const conversationMatch = route.match(/^\/api\/admin\/moderation\/conversations\/([a-f0-9]{64})\/messages$/i);
     if (conversationMatch) {
@@ -591,6 +572,10 @@ function createApp(options = {}) {
         if (!upstream.ok) return json(res, 503, { error: result.error || 'Local AI model is unavailable' });
         return json(res, 200, { choices: [{ message: { role: 'assistant', content: result.message?.content || '' } }] });
       } catch { return json(res, 503, { error: 'Connect an AI service or start Ollama with the configured model.' }); }
+    }
+    if (route === '/api/cloud/site') {
+      if (req.method !== 'GET') return json(res, 405, { error: 'Use GET' });
+      return json(res, 200, { url: await cloudSiteSettings.get() });
     }
     if (route === '/api/cloud/status') {
       if (!env.CLOUD_API_URL) return json(res, 200, { configured: false, available: false, keyRequired: false });

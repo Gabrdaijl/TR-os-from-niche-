@@ -9,7 +9,7 @@
   <script src="/theme.black5ce31.js?v=21"></script>
   <script src="/launcher-catalog.js?v=20261203.1" defer></script>
   <script src="/cloud-stream.js" defer></script>
-  <script src="/launcher.js?v=1" defer></script>
+  <script src="/launcher.js?v=20261208.1" defer></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--tros-bg, #000); color: var(--tros-text, #fff); font: 16px/1.45 system-ui, sans-serif; }
@@ -21,6 +21,10 @@
     button, select { cursor: pointer; }
     button:disabled { opacity: .46; cursor: default; }
     :where(button, select, input, a):focus-visible { outline: 2px solid var(--tros-accent, #fff); outline-offset: 3px; }
+    .cloud-website { margin: 18px 0 22px; padding: 18px; border: 1px solid var(--tros-border, #2b2b2b); border-radius: 16px; background: var(--tros-card, #111); }
+    .cloud-website h2 { margin: 0; font-size: 19px; }
+    .cloud-website p { color: var(--tros-muted, #aaa); }
+    .cloud-website-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
     .filters label { display: grid; gap: 5px; }
     .filters label:first-child { flex: 1 1 240px; }
@@ -41,6 +45,14 @@
 <body>
   <main>
     <h1>Cloud</h1>
+    <section id="cloud-website" class="cloud-website">
+      <h2>Cloud-webbplats</h2>
+      <p id="cloud-website-status" role="status">H&#228;mtar l&#228;nk...</p>
+      <div class="cloud-website-actions">
+        <button id="cloud-website-open" type="button" disabled>&#214;ppna h&#228;r p&#229; TR-os</button>
+        <a id="cloud-website-external" class="provider-link" target="_blank" rel="noopener noreferrer" hidden>&#214;ppna i ny flik</a>
+      </div>
+    </section>
     <p id="cloud-status" role="status">Kontrollerar spelleverantören…</p>
     <div class="filters">
       <label>Sök spel<input id="cloud-search" type="search" autocomplete="off"></label>

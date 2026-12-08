@@ -125,7 +125,7 @@ function createPushNotifications(env = process.env, request = fetch, webPush = w
   }
 
   function notifyAdmins(title, body, url = '/admin.html', tag = 'admin') {
-    const requireInteraction = /swish|kundkonto|supportmeddelande|felrapport|ny spärr|verkar vara nere/i.test(String(title));
+    const requireInteraction = /kundkonto|supportmeddelande|felrapport|ny spärr|verkar vara nere/i.test(String(title));
     return deliver(ADMIN_KEY, { title, body, url, tag, requireInteraction });
   }
 

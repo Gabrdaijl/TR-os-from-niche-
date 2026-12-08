@@ -1,7 +1,6 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { createSwish } = require('./swish.cjs');
 const { createRedisCircuit, classifyFailure } = require('./redis-circuit.cjs');
 const { createRedisStorage } = require('./redis-storage.cjs');
 
@@ -65,14 +64,8 @@ function publicUser(user, now = Date.now()) {
     createdAt: user.createdAt
   };
 }
-function publicPayment(payment) {
-  if (!payment) return null;
-  const { callbackIdentifier, paymentToken, instructionUUID, payeeAlias, ...visible } = payment;
-  return visible;
-}
 
 function createMemberships(env = process.env, request = fetch, redisCircuit = createRedisCircuit()) {
-  const swish = createSwish(env);
   const storage = createRedisStorage(env, request);
   const { endpoint, token } = storage;
 
@@ -181,9 +174,6 @@ function createMemberships(env = process.env, request = fetch, redisCircuit = cr
   const keyUser = id => PREFIX + 'user:' + id;
   const keyEmail = email => PREFIX + 'email:' + hash(email);
   const keySession = value => PREFIX + 'session:' + hash(value);
-  const keyPayment = id => PREFIX + 'payment:' + id;
-  const keyPending = id => PREFIX + 'pending:' + id;
-  const keyLatestPayment = id => PREFIX + 'latest-payment:' + id;
 
   async function getUser(id) {
     const value = await command(['GET', keyUser(id)]);
@@ -300,112 +290,8 @@ return 1`;
     const account = await getSession(req);
     if (!account) return { user: null, active: false };
     const user = publicUser(account.user);
-    const pendingId = await command(['GET', keyPending(account.user.id)]);
-    const pendingPayment = pendingId ? safeJson(await command(['GET', keyPayment(pendingId)])) : null;
-    return {
-      user, active: user.active, swishNumber: swish.number,
-      pendingPayment: pendingPayment?.status === 'pending' ? publicPayment(pendingPayment) : null
-    };
+    return { user, active: user.active };
   }
-  async function createManualPayment(req) {
-    const account = await getSession(req);
-    if (!account) fail(401, 'Logga in för att begära mer åtkomsttid.');
-    if (account.user.enabled === false) fail(403, 'Kontot är pausat.');
-    const id = crypto.randomUUID();
-    const payment = {
-      id, userId: account.user.id, firstName: account.user.firstName, lastName: account.user.lastName,
-      email: account.user.email, amount: swish.amount, durationDays: swish.durationDays,
-      reference: swish.createReference(),
-      status: 'pending', paidRequested: false, createdAt: new Date().toISOString()
-    };
-    const script = `local existing=redis.call('GET',KEYS[3])
-if existing then
- local current=redis.call('GET',ARGV[2]..existing)
- if current then
-  local old=cjson.decode(current)
-  if old.status=='pending' then return 'existing:'..existing end
- end
- redis.call('DEL',KEYS[3])
-end
-redis.call('SET',KEYS[1],ARGV[1])
-redis.call('SADD',KEYS[2],ARGV[3])
-redis.call('SET',KEYS[3],ARGV[3])
-redis.call('SET',KEYS[4],ARGV[3])
-return 'new:'..ARGV[3]`;
-    const result = String(await command([
-      'EVAL', script, 4, keyPayment(id), PREFIX + 'payments', keyPending(account.user.id), keyLatestPayment(account.user.id),
-      JSON.stringify(payment), PREFIX + 'payment:', id
-    ]) || '');
-    if (result.startsWith('existing:')) {
-      const existing = safeJson(await command(['GET', keyPayment(result.slice('existing:'.length))]));
-      if (existing?.status === 'pending') return publicPayment(existing);
-    }
-    if (result !== 'new:' + id) fail(503, 'Swishförfrågan kunde inte sparas. Försök igen.');
-    return publicPayment(payment);
-  }
-  async function markPaid(req, id, data) {
-    const account = await getSession(req);
-    if (!account) fail(401, 'Logga in för att anmäla Swishbetalningen.');
-    const firstName = typeof data.firstName === 'string' ? data.firstName.trim() : '';
-    const lastName = typeof data.lastName === 'string' ? data.lastName.trim() : '';
-    const reference = typeof data.reference === 'string' ? data.reference.trim().toUpperCase() : '';
-    if (!firstName || firstName.length > 80 || !lastName || lastName.length > 80) fail(400, 'Skriv för- och efternamnet på den som betalade.');
-    if (!/^[A-Z0-9]{4,20}$/.test(reference)) fail(400, 'Betalningsreferensen är ogiltig.');
-    const payment = safeJson(await command(['GET', keyPayment(id)]));
-    if (!payment || payment.userId !== account.user.id) fail(404, 'Swishförfrågan hittades inte.');
-    const script = `local raw=redis.call('GET',KEYS[1])
-if not raw then return 'missing' end
-local payment=cjson.decode(raw)
-if payment.userId~=ARGV[1] or payment.reference~=ARGV[2] then return 'mismatch' end
-if payment.status~='pending' then return 'closed' end
-if payment.paidRequested==true then return cjson.encode({payment=payment,notified=false}) end
-payment.paidRequested=true
-payment.reportedFirstName=ARGV[3]
-payment.reportedLastName=ARGV[4]
-payment.customerReportedPaidAt=ARGV[5]
-redis.call('SET',KEYS[1],cjson.encode(payment))
-return cjson.encode({payment=payment,notified=true})`;
-    const raw = await command(['EVAL', script, 1, keyPayment(id), account.user.id, reference, firstName, lastName, new Date().toISOString()]);
-    const result = typeof raw === 'string' && raw.startsWith('{') ? safeJson(raw) : null;
-    if (!result) {
-      const messages = { missing: 'Swishförfrågan hittades inte.', mismatch: 'Referensen stämmer inte med förfrågan.', closed: 'Förfrågan är redan avslutad.' };
-      fail(raw === 'missing' ? 404 : 409, messages[raw] || 'Swishbetalningen kunde inte anmälas.');
-    }
-    return result;
-  }
-  async function confirmPayment(id) {
-    const storedPayment = safeJson(await command(['GET', keyPayment(id)]));
-    if (!storedPayment) fail(404, 'Betalningen hittades inte.');
-    const now = Date.now();
-    const script = `local rawp=redis.call('GET',KEYS[1])
-if not rawp then return 'missing' end
-local payment=cjson.decode(rawp)
-if payment.status~='pending' then return 'closed' end
-if payment.paidRequested~=true then return 'notreported' end
-local rawu=redis.call('GET',KEYS[2])
-if not rawu then return 'missinguser' end
-local user=cjson.decode(rawu)
-if user.enabled==false then return 'disabled' end
-local now=tonumber(ARGV[1])
-local base=math.max(now,tonumber(user.paidUntilMs) or 0)
-local days=tonumber(payment.durationDays) or 30
-user.paidUntilMs=base+days*86400000
-payment.status='paid'
-payment.confirmedAt=ARGV[2]
-payment.confirmedManually=true
-redis.call('SET',KEYS[1],cjson.encode(payment))
-redis.call('SET',KEYS[2],cjson.encode(user))
-if redis.call('GET',KEYS[3])==payment.id then redis.call('DEL',KEYS[3]) end
-return cjson.encode({payment=payment,user=user})`;
-    const raw = await command(['EVAL', script, 3, keyPayment(id), keyUser(storedPayment.userId), keyPending(storedPayment.userId), now, new Date(now).toISOString()]);
-    const result = typeof raw === 'string' && raw.startsWith('{') ? safeJson(raw) : null;
-    if (!result) {
-      const messages = { missing: 'Betalningen hittades inte.', closed: 'Betalningen är redan avslutad.', notreported: 'Medlemmen har inte anmält betalningen ännu.', missinguser: 'Medlemskontot hittades inte.', disabled: 'Kontot är pausat. Återaktivera det innan betalningen godkänns.' };
-      fail(raw === 'missing' ? 404 : 409, messages[raw] || 'Betalningen kunde inte godkännas.');
-    }
-    return result;
-  }
-
   async function addTime(id, daysValue, hoursValue) {
     const { days, hours, durationMs } = grantDuration(daysValue, hoursValue);
     const now = Date.now();
@@ -445,15 +331,6 @@ return updated`;
     return Number(updated) || 0;
   }
 
-  async function listPayments() {
-    const script = `local ids=redis.call('SMEMBERS',KEYS[1])
-local out={}
-for _,id in ipairs(ids) do local v=redis.call('GET',ARGV[1]..id); if v then table.insert(out,v) end end
-return out`;
-    const values = await command(['EVAL_RO', script, 1, PREFIX + 'payments', PREFIX + 'payment:']);
-    if (!Array.isArray(values)) fail(503, 'Betalningslistan kunde inte läsas.');
-    return values.map(safeJson).filter(Boolean).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(payment => publicPayment(payment));
-  }
   async function listUsers() {
     const script = `local ids=redis.call('SMEMBERS',KEYS[1])
 local out={}
@@ -473,21 +350,11 @@ for _,kind in ipairs({'computer','mobile'}) do
  local slot=user.devices and user.devices[kind]
  if slot and slot~=cjson.null and slot.sessionHash then redis.call('DEL',ARGV[1]..slot.sessionHash) end
 end
-local paymentIds=redis.call('SMEMBERS',KEYS[4])
-for _,paymentId in ipairs(paymentIds) do
- local paymentKey=ARGV[2]..paymentId
- local paymentRaw=redis.call('GET',paymentKey)
- if paymentRaw then
-  local payment=cjson.decode(paymentRaw)
-  if payment.userId==ARGV[3] then redis.call('DEL',paymentKey); redis.call('SREM',KEYS[4],paymentId) end
- end
-end
-redis.call('DEL',KEYS[1],KEYS[3],KEYS[5],KEYS[6])
-redis.call('SREM',KEYS[2],ARGV[3])
+redis.call('DEL',KEYS[1],KEYS[3])
+redis.call('SREM',KEYS[2],ARGV[2])
 return 1`;
-    const removed = await command(['EVAL', script, 6,
-      keyUser(id), USERS_KEY, keyEmail(user.email), PREFIX + 'payments', keyPending(id), keyLatestPayment(id),
-      PREFIX + 'session:', PREFIX + 'payment:', id]);
+    const removed = await command(['EVAL', script, 3,
+      keyUser(id), USERS_KEY, keyEmail(user.email), PREFIX + 'session:', id]);
     if (Number(removed) !== 1) fail(404, 'Kundkontot hittades inte.');
     return true;
   }
@@ -540,18 +407,13 @@ return 1`;
     configured: storage.configured,
     health,
     healthDetails,
-    swishNumber: swish.number,
     authenticate: getSession,
     register,
     login,
     logout,
     summary,
-    createPayment: createManualPayment,
-    markPaid,
-    confirmPayment,
     addTime,
     addTimeToExpiredUsers,
-    listPayments,
     listUsers,
     deleteUser,
     updateUser,

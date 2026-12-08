@@ -99,7 +99,7 @@ test('missing or malformed membership cookies do not query storage', async () =>
   assert.equal(await memberships.authenticate({ headers: { cookie: 'tros-session=short' } }), null);
 });
 
-test('admin member and payment lists use read-only scripts', async () => {
+test('admin member list uses a read-only script', async () => {
   const commands = [];
   const memberships = createMemberships(env, async (_url, init) => {
     const parts = JSON.parse(init.body);
@@ -107,8 +107,7 @@ test('admin member and payment lists use read-only scripts', async () => {
     return ok([]);
   });
   assert.deepEqual(await memberships.listUsers(), []);
-  assert.deepEqual(await memberships.listPayments(), []);
-  assert.equal(commands.length, 2);
+  assert.equal(commands.length, 1);
   for (const command of commands) {
     assert.equal(command[0], 'EVAL_RO');
     assert.doesNotMatch(command[1], /redis\.call\('(SET|DEL|EXPIRE|HSET)'/);

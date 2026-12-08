@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>TR-os &middot; Admin</title>
-  <link rel="stylesheet" href="admin.css?v=20261020.5">
+  <link rel="stylesheet" href="admin.css?v=20261208.1">
   <script src="tr-os.config.js"></script>
   <script src="tr-os.runtime.js?v=20261022.8"></script>
   <script src="theme.js?v=3" defer></script>
@@ -17,6 +17,7 @@
       <nav class="side-nav" aria-label="Adminsektioner">
         <a class="side-link selected" href="#overview" aria-current="location">&Ouml;versikt</a>
         <a class="side-link" href="#members">Medlemmar</a>
+        <a class="side-link" href="#cloud-settings">Cloud</a>
         <a class="side-link" href="#bans">Sp&auml;rrlista</a>
         <a class="side-link" href="#support">Supportchatt</a>
         <a class="side-link" href="#reports">Rapporter</a>
@@ -108,8 +109,6 @@
               <button class="primary" type="submit">Lägg till tid till alla utan aktiv åtkomst</button>
             </form>
           </section>
-          <h3 class="members-subtitle">Tidigare betalningar</h3>
-          <div id="payments-list" class="members-list"></div>
           <h3 class="members-subtitle">Alla kundkonton</h3>
           <div class="member-search">
             <label for="member-search">Sök kund</label>
@@ -117,6 +116,16 @@
             <span id="member-search-count" role="status" aria-live="polite"></span>
           </div>
           <div id="members-list" class="members-list"></div>
+        </section>
+        <section id="cloud-settings" class="admin-section" aria-labelledby="cloud-settings-title">
+          <div class="section-top"><div class="section-heading"><h2 id="cloud-settings-title">Cloud-webbplats</h2><p>Adressen &#246;ppnas inuti Cloud-sidan p&#229; TR-os.</p></div></div>
+          <form id="cloud-site-form" class="member-admin-box cloud-site-form">
+            <label for="cloud-site-url">HTTPS-l&#228;nk</label>
+            <input id="cloud-site-url" name="url" type="url" inputmode="url" maxlength="2048" placeholder="https://cloud.example" autocomplete="url">
+            <p class="member-form-hint">Vissa webbplatser till&#229;ter inte inb&#228;ddning. D&#229; kan adressen &#228;nd&#229; &#246;ppnas i en ny flik.</p>
+            <div class="cloud-site-actions"><button class="primary" type="submit">Spara Cloud-l&#228;nk</button><button id="cloud-site-clear" class="danger" type="button">Ta bort l&#228;nk</button></div>
+            <p id="cloud-site-state" class="moderation-state" role="status" aria-live="polite"></p>
+          </form>
         </section>
         <section id="bans" class="admin-section" aria-labelledby="bans-title">
           <div class="section-top"><div class="section-heading"><h2 id="bans-title">Sp&auml;rrlista <span id="ban-count" class="count-badge">0</span></h2><p>Granska sp&auml;rrar och h&auml;v dem h&auml;r.</p></div></div>
@@ -173,7 +182,7 @@
       </section>
     </main>
   </div>
-  <script src="admin.js?v=20261022.9" defer></script>
+  <script src="admin.js?v=20261208.1" defer></script>
   <script src="online.js?v=20261022.8" defer></script>
 </body>
 </html>

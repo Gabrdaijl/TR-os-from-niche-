@@ -18,6 +18,7 @@
   let limit = pageSize;
   let pcReady = false;
   let currentSession;
+  let cloudWebsiteUrl = '';
 
   const featuredPackage = new URLSearchParams(location.search).get('game');
   let featured = games.find(game => game.packageName === featuredPackage && game.status !== 4);
@@ -150,6 +151,28 @@
     playerStatus.textContent = 'CloudMoon hanterar spel och eventuell inloggning.';
     showFrame(providerLink.href, true);
   }
+
+  async function loadCloudWebsite(){
+    const button=document.getElementById('cloud-website-open');
+    const state=document.getElementById('cloud-website-status');
+    const external=document.getElementById('cloud-website-external');
+    try{
+      const response=await window.TR_OS.fetch('/api/cloud/site',{signal:AbortSignal.timeout(7000)});
+      if(!response.ok)throw new Error('Cloud link could not be loaded.');
+      const data=await response.json();
+      if(!data.url){state.textContent='Admin has not added a Cloud link yet.';return;}
+      const target=new URL(data.url);
+      if(target.protocol!=='https:'||target.origin===location.origin)throw new Error('The Cloud link is not valid.');
+      cloudWebsiteUrl=target.href;button.disabled=false;external.href=cloudWebsiteUrl;external.hidden=false;
+      state.textContent='The Cloud link is ready to open here.';
+    }catch(error){state.textContent=error.message||'Cloud link could not be loaded.';}
+  }
+  document.getElementById('cloud-website-open').addEventListener('click',()=>{
+    if(!cloudWebsiteUrl)return;
+    closeSession();title.textContent='Cloud-webbplats';providerLink.hidden=true;playerStatus.textContent='If the page does not load, open it in a new tab.';
+    dialog.showModal();showFrame(cloudWebsiteUrl,true);
+  });
+  void loadCloudWebsite();
 
   const reset = () => {
     featured = null;
