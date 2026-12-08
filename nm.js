@@ -3,10 +3,11 @@
 
   const KEY  = '3a73619bbb8fc6d47742d1b5b2b707b5';
   const BASE = 'https://api.themoviedb.org/3';
-  const IMG  = p => p ? `https://image.tmdb.org/t/p/w342${p}` : '';
+  const IMG  = p => p ? `https://image.tmdb.org/t/p/${isMobileMovieView() ? 'w185' : 'w342'}${p}` : '';
   // Mullvad VPN (tros toggle): same-origin relays that exit via the tunnel.
   const TMDB_JSON_CACHE = new Map();
-  const TMDB_CACHE_TTL = 60000;
+  const TMDB_CACHE_TTL = 300000;
+  const TMDB_SESSION_PREFIX = 'tros-movies-v1:';
   const TMDB_CACHE_LIMIT = 80;
   const mvImg = itemPath => itemPath ? IMG(itemPath) : '';
   async function readJsonSafe(res) {
@@ -22,12 +23,25 @@
       TMDB_JSON_CACHE.delete(TMDB_JSON_CACHE.keys().next().value);
     }
     TMDB_JSON_CACHE.set(path, { data, expiresAt: now + TMDB_CACHE_TTL });
+    if (/^\/(?:trending|discover)\//.test(path)) {
+      try { sessionStorage.setItem(TMDB_SESSION_PREFIX + path, JSON.stringify({ expiresAt: now + TMDB_CACHE_TTL, data })); } catch (_) {}
+    }
   }
   async function tmdbJson(path, signal) {
     const key = String(path);
     const cached = TMDB_JSON_CACHE.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.data;
     if (cached) TMDB_JSON_CACHE.delete(key);
+    if (/^\/(?:trending|discover)\//.test(key)) {
+      try {
+        const stored = JSON.parse(sessionStorage.getItem(TMDB_SESSION_PREFIX + key) || 'null');
+        if (stored?.expiresAt > Date.now() && stored.data && typeof stored.data === 'object') {
+          TMDB_JSON_CACHE.set(key, { data: stored.data, expiresAt: stored.expiresAt });
+          return stored.data;
+        }
+        if (stored) sessionStorage.removeItem(TMDB_SESSION_PREFIX + key);
+      } catch (_) {}
+    }
     const res = await window.TR_OS.fetch('/api/tmdb' + path, { cache: 'no-store', signal });
     if (!res.ok) throw new Error('tmdb-' + res.status);
     const data = await readJsonSafe(res);
@@ -495,8 +509,9 @@
     };
 
     // Load the first rows immediately; defer the rest until they approach view.
-    sections.slice(0, 3).forEach(load);
-    if (sections.length <= 3) return Promise.resolve();
+    const initialCount = isMobileMovieView() ? 1 : 3;
+    sections.slice(0, initialCount).forEach(load);
+    if (sections.length <= initialCount) return Promise.resolve();
     if (typeof IntersectionObserver === 'function') {
       sectionObserver = new IntersectionObserver(entries => {
         for (const entry of entries) {
@@ -504,15 +519,18 @@
           sectionObserver?.unobserve(entry.target);
           load(sections[Number(entry.target.dataset.trosSectionIndex)]);
         }
-      }, { root: null, rootMargin: '700px 0px' });
-      sections.slice(3).forEach((section, offset) => {
-        section.shell.wrap.dataset.trosSectionIndex = String(offset + 3);
+      }, {
+        root: isMobileMovieView() ? grid : null,
+        rootMargin: isMobileMovieView() ? '100px 0px' : '700px 0px',
+      });
+      sections.slice(initialCount).forEach((section, offset) => {
+        section.shell.wrap.dataset.trosSectionIndex = String(offset + initialCount);
         sectionObserver.observe(section.shell.wrap);
       });
       return Promise.resolve();
     }
 
-    let next = 3;
+    let next = initialCount;
     const schedule = callback => typeof window.requestIdleCallback === 'function'
       ? window.requestIdleCallback(callback, { timeout: 1200 })
       : window.setTimeout(callback, 400);
@@ -940,7 +958,8 @@
       gap: '10px', padding: '4px 12px 10px',
     });
 
-    for (let i = 0; i < 8; i++) row.appendChild(mkSkel());
+    const skeletonCount = isMobileMovieView() ? 4 : 8;
+    for (let i = 0; i < skeletonCount; i++) row.appendChild(mkSkel());
     wrap.appendChild(lbl);
     wrap.appendChild(row);
     return { wrap, row };
@@ -1017,7 +1036,7 @@
 
     card.innerHTML = `
       <img src="${mvImg(item.poster_path)}" alt="${esc(title)}"
-        loading="lazy" class="w-full rounded-md object-cover" style="height:195px">
+        loading="lazy" decoding="async" fetchpriority="low" class="w-full rounded-md object-cover" style="height:195px">
       <p class="font-sans text-blue-600 text-center w-full mt-2"
         style="font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
         ${esc(title)}

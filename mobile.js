@@ -4,7 +4,7 @@
   const apps = {
     home: { title: 'Home', src: '/n1browser27d.html?v=20261022.9' },
     games: { title: 'Games', src: '/n1chetesting2.html' },
-    movies: { title: 'Movies', src: '/nm.html?v=20261208.4' },
+    movies: { title: 'Movies', src: '/nm.html?v=20261208.5' },
     ai: { title: 'AI', src: '/nai.html' },
     snapchat: { title: 'Snapchat', src: '/snapchat.html?v=20261208.2' },
     cheats: { title: 'Quiz', src: '/cheats.html?v=20261208.1' },
