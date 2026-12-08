@@ -9,22 +9,18 @@
   <script src="/theme.black5ce31.js?v=21"></script>
   <script src="/launcher-catalog.js?v=20261203.1" defer></script>
   <script src="/cloud-stream.js" defer></script>
-  <script src="/launcher.js?v=20261208.1" defer></script>
+  <script src="/launcher.js?v=20261208.2" defer></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--tros-bg, #000); color: var(--tros-text, #fff); font: 16px/1.45 system-ui, sans-serif; }
-    main { position: relative; max-width: 1030px; margin: auto; padding: clamp(16px, 5vw, 40px); }
+    main { position: relative; width: 100%; min-height: 100dvh; margin: 0; padding: clamp(14px, 2.5vw, 28px); }
     h1 { margin: 0; font-size: 32px; letter-spacing: -.04em; }
     h2 { margin: 0; font-size: 18px; }
     p { margin: 6px 0 14px; }
-    button, select, input, .provider-link { min-height: 44px; padding: 8px 12px; color: inherit; background: var(--tros-card, #111); border: 1px solid var(--tros-border, #2b2b2b); border-radius: 10px; font: inherit; }
+    button, select, input { min-height: 44px; padding: 8px 12px; color: inherit; background: var(--tros-card, #111); border: 1px solid var(--tros-border, #2b2b2b); border-radius: 10px; font: inherit; }
     button, select { cursor: pointer; }
     button:disabled { opacity: .46; cursor: default; }
     :where(button, select, input, a):focus-visible { outline: 2px solid var(--tros-accent, #fff); outline-offset: 3px; }
-    .cloud-website { margin: 18px 0 22px; padding: 18px; border: 1px solid var(--tros-border, #2b2b2b); border-radius: 16px; background: var(--tros-card, #111); }
-    .cloud-website h2 { margin: 0; font-size: 19px; }
-    .cloud-website p { color: var(--tros-muted, #aaa); }
-    .cloud-website-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
     .filters label { display: grid; gap: 5px; }
     .filters label:first-child { flex: 1 1 240px; }
@@ -36,23 +32,17 @@
     dialog::backdrop { background: #000a; }
     .player-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     .player-header h2 { flex: 1 1 130px; }
-    .provider-link { display: inline-flex; align-items: center; }
     iframe { display: block; width: 100%; height: min(64dvh, 570px); background: #000; border: 0; }
     iframe:fullscreen { width: 100%; height: 100%; }
+    #cloud-site-view { position: fixed; inset: 0; z-index: 20; background: #000; }
+    #cloud-site-frame { width: 100%; height: 100%; }
     [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <main>
     <h1>Cloud</h1>
-    <section id="cloud-website" class="cloud-website">
-      <h2>Cloud-webbplats</h2>
-      <p id="cloud-website-status" role="status">H&#228;mtar l&#228;nk...</p>
-      <div class="cloud-website-actions">
-        <button id="cloud-website-open" type="button" disabled>&#214;ppna h&#228;r p&#229; TR-os</button>
-        <a id="cloud-website-external" class="provider-link" target="_blank" rel="noopener noreferrer" hidden>&#214;ppna i ny flik</a>
-      </div>
-    </section>
+    <p id="cloud-source-warning" role="status" hidden></p>
     <p id="cloud-status" role="status">Kontrollerar spelleverantören…</p>
     <div class="filters">
       <label>Sök spel<input id="cloud-search" type="search" autocomplete="off"></label>
@@ -62,6 +52,9 @@
     <ul id="cloud-catalog" aria-label="Spel"></ul>
     <button id="cloud-more" type="button" hidden>Visa fler spel</button>
   </main>
+  <section id="cloud-site-view" aria-label="Cloud" hidden>
+    <iframe id="cloud-site-frame" title="Cloud" allow="fullscreen; gamepad; autoplay; pointer-lock; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe>
+  </section>
   <dialog id="cloud-player" aria-labelledby="cloud-game-title">
     <div class="player-header">
       <h2 id="cloud-game-title"></h2>
@@ -70,7 +63,6 @@
     </div>
     <p id="cloud-player-status" role="status"></p>
     <div id="cloud-player-frame"></div>
-    <a id="cloud-provider-link" class="provider-link" target="_top" rel="noreferrer" hidden>Öppna hos CloudMoon</a>
   </dialog>
 </body>
 </html>

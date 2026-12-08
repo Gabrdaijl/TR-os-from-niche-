@@ -6,6 +6,7 @@
   const search = document.getElementById('cloud-search');
   const platform = document.getElementById('cloud-platform');
   const status = document.getElementById('cloud-status');
+  const cloudSourceWarning = document.getElementById('cloud-source-warning');
   const count = document.getElementById('cloud-results');
   const catalog = document.getElementById('cloud-catalog');
   const more = document.getElementById('cloud-more');
@@ -13,12 +14,13 @@
   const title = document.getElementById('cloud-game-title');
   const playerStatus = document.getElementById('cloud-player-status');
   const stage = document.getElementById('cloud-player-frame');
-  const providerLink = document.getElementById('cloud-provider-link');
+  const cloudMain = document.querySelector('main');
+  const cloudSiteView = document.getElementById('cloud-site-view');
+  const cloudSiteFrame = document.getElementById('cloud-site-frame');
   const fullscreen = document.getElementById('cloud-fullscreen');
   let limit = pageSize;
   let pcReady = false;
   let currentSession;
-  let cloudWebsiteUrl = '';
 
   const featuredPackage = new URLSearchParams(location.search).get('game');
   let featured = games.find(game => game.packageName === featuredPackage && game.status !== 4);
@@ -47,7 +49,7 @@
       const name = document.createElement('strong');
       name.textContent = game.name;
       const type = document.createElement('small');
-      type.textContent = game.provider === 'cloud' ? 'PC' : 'Mobil · CloudMoon';
+      type.textContent = game.provider === 'cloud' ? 'PC' : 'Mobil';
       button.append(image, name, type);
       button.addEventListener('click', () => openGame(game));
       row.append(button);
@@ -132,8 +134,6 @@
   function openGame(game) {
     closeSession();
     title.textContent = game.name;
-    providerLink.hidden = true;
-    providerLink.removeAttribute('href');
     playerStatus.textContent = 'Öppnar spelaren…';
     dialog.showModal();
     if (game.provider === 'cloud') {
@@ -146,32 +146,37 @@
       playerStatus.textContent = 'Speladressen stöds inte.';
       return;
     }
-    providerLink.href = url.origin + url.pathname;
-    providerLink.hidden = false;
-    playerStatus.textContent = 'CloudMoon hanterar spel och eventuell inloggning.';
-    showFrame(providerLink.href, true);
+    playerStatus.textContent = 'Öppnar spelet…';
+    showFrame(url.origin + url.pathname, true);
   }
 
-  async function loadCloudWebsite(){
-    const button=document.getElementById('cloud-website-open');
-    const state=document.getElementById('cloud-website-status');
-    const external=document.getElementById('cloud-website-external');
-    try{
-      const response=await window.TR_OS.fetch('/api/cloud/site',{signal:AbortSignal.timeout(7000)});
-      if(!response.ok)throw new Error('Cloud link could not be loaded.');
-      const data=await response.json();
-      if(!data.url){state.textContent='Admin has not added a Cloud link yet.';return;}
-      const target=new URL(data.url);
-      if(target.protocol!=='https:'||target.origin===location.origin)throw new Error('The Cloud link is not valid.');
-      cloudWebsiteUrl=target.href;button.disabled=false;external.href=cloudWebsiteUrl;external.hidden=false;
-      state.textContent='The Cloud link is ready to open here.';
-    }catch(error){state.textContent=error.message||'Cloud link could not be loaded.';}
+  async function loadCloudWebsite() {
+    try {
+      const response = await window.TR_OS.fetch('/api/cloud/site', {
+        cache: 'no-store', signal: AbortSignal.timeout(7000)
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (typeof data.url !== 'string' || !data.url.trim()) return;
+      const target = new URL(data.url);
+      if (target.protocol !== 'https:' || target.username || target.password || target.origin === location.origin) {
+        cloudSourceWarning.textContent = 'Cloud-länken är ogiltig. Cloud-katalogen visas i stället.';
+        cloudSourceWarning.hidden = false;
+        return;
+      }
+      const knownWrongPage = target.hostname === 'ihearttsu.b-cdn.net' &&
+        (target.pathname === '/' || target.pathname === '/launcher.html');
+      if (knownWrongPage || (target.hostname === 't9os.space' && target.pathname === '/launcher.html')) {
+        cloudSourceWarning.textContent = 'Den sparade länken visar inte Cloud. Cloud-katalogen visas i stället.';
+        cloudSourceWarning.hidden = false;
+        return;
+      }
+      closeSession();
+      cloudMain.hidden = true;
+      cloudSiteView.hidden = false;
+      cloudSiteFrame.src = target.href;
+    } catch {}
   }
-  document.getElementById('cloud-website-open').addEventListener('click',()=>{
-    if(!cloudWebsiteUrl)return;
-    closeSession();title.textContent='Cloud-webbplats';providerLink.hidden=true;playerStatus.textContent='If the page does not load, open it in a new tab.';
-    dialog.showModal();showFrame(cloudWebsiteUrl,true);
-  });
   void loadCloudWebsite();
 
   const reset = () => {
@@ -195,10 +200,10 @@
       if (!response.ok) throw new Error();
       const service = await response.json();
       pcReady = service.configured && service.available && !service.keyRequired;
-      status.textContent = pcReady ? 'PC-spel och mobilspel' : service.configured && !service.available
-        ? 'PC-leverantören svarar inte. Mobilspel öppnas via CloudMoon.'
-        : 'Anslut en PC-leverantör för PC-spel. Mobilspel öppnas via CloudMoon.';
+      status.textContent = pcReady ? 'Molnspel är redo.' : service.configured && !service.available
+        ? 'Molnspelaren svarar inte just nu.'
+        : 'Molnspelaren är inte ansluten just nu.';
       render();
     })
-    .catch(() => { status.textContent = 'PC-tjänstens status kunde inte läsas. Mobilspel öppnas via CloudMoon.'; });
+    .catch(() => { status.textContent = 'Spelstatus kunde inte läsas just nu.'; });
 })();
