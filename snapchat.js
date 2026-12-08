@@ -1,5 +1,5 @@
 (async () => {
-  const release = '20261207.1';
+  const release = '20261208.1';
   const query = new URL(location.href).searchParams;
   const compatibilityEnabled = query.get('optionalNotifications') !== '0';
   const diagnostics = query.get('diagnostics') === '1';

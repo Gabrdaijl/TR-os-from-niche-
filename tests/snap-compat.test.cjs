@@ -60,6 +60,16 @@ test('current reported bundle receives the notification guard only with its own 
   assert.equal(await new Response(original.body).text(), effect);
   assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
 });
+test('latest live Snapchat bundle receives the guard only for its verified hash', async () => {
+  const outcomes = [], latestTarget = new URL('https://cf-st.sc-cdn.net/dw/4d4ee8b4bf047aff5ddd.js');
+  const latestHash = 'a659cd60e7186099eb9d0359341dbc3162588f7b751658b7f2cc4c16cee3d2e2';
+  const fixed = await setup({ validHash: latestHash }).response(response(), latestTarget, value => outcomes.push(value));
+  const guarded = vm.runInNewContext('(' + await new Response(fixed.body).text() + ')', { navigator: { serviceWorker: null } });
+  assert.equal(guarded(() => {})(), undefined);
+  const untouched = await setup().response(response(), latestTarget, value => outcomes.push(value));
+  assert.equal(await new Response(untouched.body).text(), effect);
+  assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
+});
 test('available notification API receives the same add/remove callback', async () => {
   const result = await setup().response(response(), target);
   const text = await new Response(result.body).text(), calls = [];

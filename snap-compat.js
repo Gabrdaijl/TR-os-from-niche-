@@ -2,10 +2,11 @@
 // TR-os service-worker control to upstream pages. Missing optional support must
 // not crash the whole chat. No authentication or verification code is changed.
 (() => {
-  const release = '20261207.1';
+  const release = '20261208.1';
   const sourceHashes = new Map([
     ['/dw/14a374cb957e6774b9f0.js', 'e9efda14663f23e5af437fe6b2001ea67fbc83ec176fc7e7d8ae51a41443a03c'],
-    ['/dw/d24e064720eebcef016c.js', '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0']
+    ['/dw/d24e064720eebcef016c.js', '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0'],
+    ['/dw/4d4ee8b4bf047aff5ddd.js', 'a659cd60e7186099eb9d0359341dbc3162588f7b751658b7f2cc4c16cee3d2e2']
   ]);
   const add = 'navigator.serviceWorker.addEventListener("message",n)';
   const remove = 'navigator.serviceWorker.removeEventListener("message",n)';
