@@ -11,9 +11,10 @@ const reportedTarget = new URL('https://cf-st.sc-cdn.net/dw/d24e064720eebcef016c
 const reportedHash = '50e993a4ef220e69666293e178c4efc5e9fa7e7c8ef131e21d8d1b3a6e0d60c0';
 // Exact optional-effect expression in the pinned public Snapchat asset.
 const effect = 'function effect(n){return navigator.serviceWorker.addEventListener("message",n),()=>navigator.serviceWorker.removeEventListener("message",n)}';
-function setup({ wrongHash = false, clock, code = source, encoder = TextEncoder, digest, validHash = expectedHash } = {}) {
-  const window = {};
-  vm.runInNewContext(code, { window, URL, Uint8Array, TextDecoder, TextEncoder: encoder, setTimeout: clock?.setTimeout || setTimeout, clearTimeout: clock?.clearTimeout || clearTimeout, Promise,
+function setup({ wrongHash = false, clock, code = source, encoder = TextEncoder, digest, validHash = expectedHash, caches } = {}) {
+  const window = caches ? { caches } : {};
+  vm.runInNewContext(code, { window, URL, Uint8Array, TextDecoder, TextEncoder: encoder,
+    caches, Request, Response, location: { origin: 'https://tr-os.test' }, setTimeout: clock?.setTimeout || setTimeout, clearTimeout: clock?.clearTimeout || clearTimeout, Promise,
     crypto: { subtle: { digest: digest || (async () => Uint8Array.from(Buffer.from(wrongHash ? '0'.repeat(64) : validHash, 'hex')).buffer) } } });
   return window.TR_OS_SNAP_COMPAT;
 }
@@ -60,7 +61,7 @@ test('current reported bundle receives the notification guard only with its own 
   assert.equal(await new Response(original.body).text(), effect);
   assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
 });
-test('latest live Snapchat bundle receives the guard only for its verified hash', async () => {
+test('previous live Snapchat bundle receives the guard only for its verified hash', async () => {
   const outcomes = [], latestTarget = new URL('https://cf-st.sc-cdn.net/dw/4d4ee8b4bf047aff5ddd.js');
   const latestHash = 'a659cd60e7186099eb9d0359341dbc3162588f7b751658b7f2cc4c16cee3d2e2';
   const fixed = await setup({ validHash: latestHash }).response(response(), latestTarget, value => outcomes.push(value));
@@ -70,6 +71,34 @@ test('latest live Snapchat bundle receives the guard only for its verified hash'
   assert.equal(await new Response(untouched.body).text(), effect);
   assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
 });
+test('the 9 MB bundle reported on December 12 is guarded and can be reused from cache', async () => {
+  const bundle = new URL('https://cf-st.sc-cdn.net/dw/023c04868b8fde55f1d8.js');
+  const hash = 'c6a963272f6f470806d185a3a8a9e82cdb057f3f04c9c15a7b5a117464981817';
+  const outcomes = [], entries = new Map();
+  const cache = {
+    put: async (key, value) => entries.set(key.url, value),
+    match: async key => entries.get(key.url)?.clone(),
+    keys: async () => [...entries.keys()].map(url => new Request(url)),
+    delete: async key => entries.delete(key.url)
+  };
+  const compat = setup({ validHash: hash, caches: { open: async () => cache } });
+  assert.equal(await compat.cachedResponse(bundle), null);
+  const bytes = effect + '\n/*' + ' '.repeat(9_060_883 - effect.length - 5) + '*/';
+  const fixed = await compat.response(response(bytes), bundle, value => outcomes.push(value));
+  await settle();
+  const cached = await compat.cachedResponse(bundle);
+  assert.ok(cached);
+  assert.deepEqual(outcomes, ['applied']);
+  const source = await new Response(cached.body).text();
+  assert.equal(source, await new Response(fixed.body).text());
+  const guarded = vm.runInNewContext('(' + source + ')', { navigator: { serviceWorker: null } });
+  assert.equal(guarded(() => {})(), undefined);
+  const original = response();
+  const untouched = await setup().response(original, bundle, value => outcomes.push(value));
+  assert.equal(await new Response(untouched.body).text(), effect);
+  assert.deepEqual(outcomes, ['applied', 'hash-mismatch']);
+});
+
 test('available notification API receives the same add/remove callback', async () => {
   const result = await setup().response(response(), target);
   const text = await new Response(result.body).text(), calls = [];
