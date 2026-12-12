@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const games = window.TR_OS_LAUNCHER_GAMES || [];
+  const games = (window.TR_OS_LAUNCHER_GAMES || []).filter(game =>
+    !/(?:^|::)com\.roblox\.client(?:_|$)/i.test(game.packageName || ''));
   const pageSize = 24;
   const search = document.getElementById('cloud-search');
   const platform = document.getElementById('cloud-platform');
