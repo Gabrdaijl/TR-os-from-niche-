@@ -155,7 +155,7 @@
   }
 
   async function setMovieTransport(conn) {
-    const transport = [{ wisp: window.TR_OS.wispUrl('/wisp-movies/') }];
+    const transport = [{ wisp: window.TR_OS.wispUrl('/wisp-vps/movies/') }];
     let lastError;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {

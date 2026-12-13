@@ -4,10 +4,18 @@ const { WebSocket } = require('ws');
 const { createApp } = require('../server.cjs');
 
 async function exchange(hostname, sendHttp, route = '/wisp-vps/', env = {}) {
-  const app = createApp({ env });
+  const memberships = {
+    async authenticate(req) {
+      return req.headers.cookie === 'tros-session=fixture' ? { user: { id: 'fixture' } } : null;
+    },
+    hasAccess: user => user?.id === 'fixture'
+  };
+  const app = createApp({ env, memberships });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + app.server.address().port;
-  const socket = new WebSocket(base.replace('http:', 'ws:') + route);
+  const socket = new WebSocket(base.replace('http:', 'ws:') + route, {
+    headers: { cookie: 'tros-session=fixture' }
+  });
   try {
     const result = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Wisp stream timed out')), 12000);
@@ -48,11 +56,14 @@ test('outbound Wisp stream returns real HTTP bytes', { skip: process.env.TR_OS_N
   assert.match(result.response, /^HTTP\/1\.[01] \d{3}/);
 });
 
-test('movie proxy works independently of an unavailable reference proxy and still blocks private IPs', async () => {
-  assert.equal((await exchange('127.0.0.1', false, '/wisp-movies/', { PROXY_WISP_URL: 'wss://unavailable.invalid/', VPN_WISP_URL: 'wss://unavailable.invalid/' })).blocked, true);
+test('both movie proxy URLs reach local Wisp without the reference service', async () => {
+  const env = { PROXY_WISP_URL: 'wss://unavailable.invalid/', VPN_WISP_URL: 'wss://unavailable.invalid/' };
+  for (const route of ['/wisp-movies/', '/wisp-vps/movies/?test=1']) {
+    assert.equal((await exchange('127.0.0.1', false, route, env)).blocked, true);
+  }
 });
 
 test('movie proxy returns real outbound HTTP bytes without the reference service', { skip: process.env.TR_OS_NETWORK_TEST !== '1' }, async () => {
-  const result = await exchange('example.com', true, '/wisp-movies/', { PROXY_WISP_URL: 'wss://unavailable.invalid/' });
+  const result = await exchange('example.com', true, '/wisp-vps/movies/', { PROXY_WISP_URL: 'wss://unavailable.invalid/' });
   assert.match(result.response, /^HTTP\/1\.[01] \d{3}/);
 });
